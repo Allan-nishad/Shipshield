@@ -503,7 +503,7 @@
               <div class="section-head">
                 <div>
                   <h2>Inspection Breakdown</h2>
-                  <p class="section-sub">Actual distribution across 13 static HTML checks.</p>
+                  <p class="section-sub">Actual distribution across 20 static HTML &amp; HTTP checks.</p>
                 </div>
               </div>
               <div class="donut-wrap">
@@ -657,6 +657,13 @@
       empty_nav_targets: { title: "Empty navigation links", passTitle: "Navigation links have targets", desc: "Finds navigation links pointing to '#', empty hrefs, or javascript:." },
       duplicate_ids: { title: "Duplicate HTML IDs", passTitle: "HTML IDs are unique", desc: "Duplicate IDs can break anchor links, labels, and scripts." },
       html_lang: { title: "Missing document language", passTitle: "Document language is declared", desc: "Helps screen readers and browsers identify page language." },
+      security_headers: { title: "Missing security headers", passTitle: "Core security headers present", desc: "Checks for HSTS, X-Content-Type-Options, and framing protection." },
+      mixed_content: { title: "Insecure HTTP assets on HTTPS page", passTitle: "No mixed content detected", desc: "Detects http:// scripts, styles, frames, or images that browsers may block." },
+      social_meta: { title: "Incomplete social preview tags", passTitle: "Open Graph social tags set", desc: "Checks og:title, og:description, and og:image for rich link previews." },
+      canonical_url: { title: "Missing canonical URL", passTitle: "Canonical URL is set", desc: "Helps search engines avoid duplicate-page indexing." },
+      favicon: { title: "Missing site favicon", passTitle: "Favicon is declared", desc: "Displays your brand icon in browser tabs and bookmarks." },
+      heading_structure: { title: "Heading structure needs attention", passTitle: "Single primary H1 heading", desc: "Checks that the page defines one clear <h1> heading." },
+      robots_txt: { title: "Crawling policy issue (robots.txt)", passTitle: "robots.txt allows crawling", desc: "Verifies /robots.txt exists and does not block all search engines." },
     };
 
     let currentReport = null;

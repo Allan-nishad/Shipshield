@@ -88,6 +88,12 @@ DEMO_FIXTURES: dict[str, dict[str, Any]] = {
         "url": "https://demo-launch.shipshield.local/fixed",
         "scheme": "https",
         "status_code": 200,
+        "headers": {
+            "strict-transport-security": "max-age=31536000; includeSubDomains",
+            "x-content-type-options": "nosniff",
+            "x-frame-options": "SAMEORIGIN",
+        },
+        "robots_txt": "User-agent: *\nAllow: /\n",
         "html": """<!doctype html>
 <html lang="en">
 <head>
@@ -95,6 +101,11 @@ DEMO_FIXTURES: dict[str, dict[str, Any]] = {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Acme AI — Automated Release Verification</title>
   <meta name="description" content="Verify your web app before launch with automated HTML, link, and asset checks." />
+  <meta property="og:title" content="Acme AI — Automated Release Verification" />
+  <meta property="og:description" content="Verify your web app before launch with automated HTML, link, and asset checks." />
+  <meta property="og:image" content="https://demo-launch.shipshield.local/assets/hero.png" />
+  <link rel="canonical" href="https://demo-launch.shipshield.local/fixed" />
+  <link rel="icon" href="/favicon.ico" />
 </head>
 <body>
   <header>
@@ -139,6 +150,11 @@ class _HTMLInspectorParser(HTMLParser):
         self.title_parts: list[str] = []
         self.meta_description: str | None = None
         self.viewport: str | None = None
+        self.og_tags: dict[str, str] = {}
+        self.canonical_url: str | None = None
+        self.favicon_url: str | None = None
+        self.h1_count = 0
+        self.insecure_assets: list[str] = []
         self.links: list[dict[str, Any]] = []
         self.images: list[dict[str, Any]] = []
         self.ids: list[str] = []
@@ -159,26 +175,44 @@ class _HTMLInspectorParser(HTMLParser):
                 self.html_lang = lang
         elif t == "title":
             self.in_title = True
+        elif t == "h1":
+            self.h1_count += 1
         elif t == "meta":
             name = attr_map.get("name", "").strip().lower()
+            prop = attr_map.get("property", "").strip().lower()
             content = attr_map.get("content", "").strip()
             if name == "description" and self.meta_description is None:
                 self.meta_description = content
             elif name == "viewport" and self.viewport is None:
                 self.viewport = content
+            if prop in ("og:title", "og:description", "og:image") and content:
+                self.og_tags[prop] = content
+        elif t == "link":
+            rel = attr_map.get("rel", "").strip().lower().split()
+            href = attr_map.get("href", "").strip()
+            if "canonical" in rel and href and self.canonical_url is None:
+                self.canonical_url = href
+            if ("icon" in rel or "apple-touch-icon" in rel) and href and self.favicon_url is None:
+                self.favicon_url = href
+            if "stylesheet" in rel and href.lower().startswith("http://"):
+                self.insecure_assets.append(href)
         elif t == "nav":
             self._nav_depth += 1
         elif t == "a":
             href = attr_map.get("href")
             self.links.append({"href": href, "in_nav": self._nav_depth > 0})
         elif t == "img":
-            self.images.append(
-                {
-                    "src": attr_map.get("src", "").strip(),
-                    "alt": attr_map.get("alt"),
-                }
-            )
-        elif t in ("script", "style"):
+            src = attr_map.get("src", "").strip()
+            if src.lower().startswith("http://"):
+                self.insecure_assets.append(src)
+            self.images.append({"src": src, "alt": attr_map.get("alt")})
+        elif t in ("script", "iframe"):
+            src = attr_map.get("src", "").strip()
+            if src.lower().startswith("http://"):
+                self.insecure_assets.append(src)
+            if t == "script":
+                self._skip_text_depth += 1
+        elif t == "style":
             self._skip_text_depth += 1
 
     def handle_endtag(self, tag: str) -> None:
@@ -368,6 +402,8 @@ def _evaluate_html_checks(
     html: str,
     link_results: list[dict[str, Any]],
     image_results: list[dict[str, Any]],
+    response_headers: dict[str, str] | None = None,
+    robots_info: dict[str, Any] | None = None,
     links_unverified_reason: str | None = None,
     images_unverified_reason: str | None = None,
 ) -> list[dict[str, str]]:
@@ -689,6 +725,162 @@ def _evaluate_html_checks(
         )
     )
 
+    # 14. Security Headers
+    hdrs = {k.lower(): v for k, v in (response_headers or {}).items()}
+    missing_sec: list[str] = []
+    if is_https and "strict-transport-security" not in hdrs:
+        missing_sec.append("Strict-Transport-Security")
+    if "x-content-type-options" not in hdrs:
+        missing_sec.append("X-Content-Type-Options")
+    if "x-frame-options" not in hdrs and "frame-ancestors" not in hdrs.get("content-security-policy", "").lower():
+        missing_sec.append("X-Frame-Options / CSP frame-ancestors")
+    findings.append(
+        _make_finding(
+            check_id="security_headers",
+            category="Security & Transport",
+            status="WARNING" if missing_sec else "PASS",
+            severity="medium",
+            resource=final_url,
+            evidence=f"Missing recommended security header(s): {', '.join(missing_sec)}" if missing_sec else "Core security headers (HSTS, nosniff, framing protection) are present.",
+            fix="Configure Strict-Transport-Security, X-Content-Type-Options: nosniff, and X-Frame-Options (or CSP frame-ancestors) on your web server." if missing_sec else "No action needed.",
+        )
+    )
+
+    # 15. Mixed Content
+    if not is_https:
+        findings.append(
+            _make_finding(
+                check_id="mixed_content",
+                category="Security & Transport",
+                status="NOT_APPLICABLE",
+                severity="low",
+                resource=final_url,
+                evidence="Page is not served over HTTPS.",
+                fix="Enable HTTPS first.",
+            )
+        )
+    else:
+        findings.append(
+            _make_finding(
+                check_id="mixed_content",
+                category="Security & Transport",
+                status="FAIL" if parser.insecure_assets else "PASS",
+                severity="high",
+                resource=parser.insecure_assets[0] if parser.insecure_assets else final_url,
+                evidence=f"Found {len(parser.insecure_assets)} insecure http:// asset(s) on HTTPS page: {', '.join(parser.insecure_assets[:3])}" if parser.insecure_assets else "No insecure http:// scripts, stylesheets, frames, or images detected.",
+                fix="Update all http:// asset URLs to https:// so browsers do not block mixed content." if parser.insecure_assets else "No action needed.",
+            )
+        )
+
+    # 16. Open Graph / Social Sharing Metadata
+    missing_og = [k for k in ("og:title", "og:description", "og:image") if k not in parser.og_tags]
+    findings.append(
+        _make_finding(
+            check_id="social_meta",
+            category="Metadata & SEO",
+            status="WARNING" if missing_og else "PASS",
+            severity="medium",
+            resource=final_url,
+            evidence=f"Missing Open Graph tag(s): {', '.join(missing_og)}" if missing_og else "Open Graph social preview tags (og:title, og:description, og:image) are configured.",
+            fix="Add og:title, og:description, and og:image <meta property='...'> tags so shared links render rich previews." if missing_og else "No action needed.",
+        )
+    )
+
+    # 17. Canonical URL
+    findings.append(
+        _make_finding(
+            check_id="canonical_url",
+            category="Metadata & SEO",
+            status="PASS" if parser.canonical_url else "WARNING",
+            severity="low",
+            resource=final_url,
+            evidence=f"Canonical URL: {parser.canonical_url}" if parser.canonical_url else "Missing <link rel='canonical'> tag.",
+            fix="Add <link rel='canonical' href='...'> to prevent duplicate URL indexing." if not parser.canonical_url else "No action needed.",
+        )
+    )
+
+    # 18. Favicon
+    findings.append(
+        _make_finding(
+            check_id="favicon",
+            category="Assets & Accessibility",
+            status="PASS" if parser.favicon_url else "WARNING",
+            severity="low",
+            resource=final_url,
+            evidence=f"Favicon declared: {parser.favicon_url}" if parser.favicon_url else "No <link rel='icon'> favicon declaration found in HTML.",
+            fix="Add <link rel='icon' href='/favicon.ico'> in <head>." if not parser.favicon_url else "No action needed.",
+        )
+    )
+
+    # 19. Heading Structure (H1)
+    if parser.h1_count == 1:
+        h_status, h_ev, h_fix = "PASS", "Page has exactly one primary <h1> heading.", "No action needed."
+    elif parser.h1_count == 0:
+        h_status, h_ev, h_fix = "WARNING", "No <h1> heading found in static HTML.", "Add a clear primary <h1> heading describing the page."
+    else:
+        h_status, h_ev, h_fix = "WARNING", f"Found {parser.h1_count} <h1> headings (recommended: 1).", "Keep a single primary <h1> and use <h2>–<h3> for subsections."
+    findings.append(
+        _make_finding(
+            check_id="heading_structure",
+            category="Content Readiness",
+            status=h_status,
+            severity="low",
+            resource=final_url,
+            evidence=h_ev,
+            fix=h_fix,
+        )
+    )
+
+    # 20. robots.txt Crawling Policy
+    if robots_info is None:
+        findings.append(
+            _make_finding(
+                check_id="robots_txt",
+                category="Metadata & SEO",
+                status="UNVERIFIED",
+                severity="medium",
+                resource=final_url,
+                evidence="Could not verify /robots.txt.",
+                fix="Ensure /robots.txt is reachable and does not block search indexing.",
+            )
+        )
+    elif robots_info.get("disallow_all"):
+        findings.append(
+            _make_finding(
+                check_id="robots_txt",
+                category="Metadata & SEO",
+                status="FAIL",
+                severity="high",
+                resource=robots_info.get("url", final_url),
+                evidence="/robots.txt contains 'Disallow: /', blocking all search engines from indexing the site.",
+                fix="Remove 'Disallow: /' from /robots.txt before launch unless intentionally blocking crawlers.",
+            )
+        )
+    elif not robots_info.get("found"):
+        findings.append(
+            _make_finding(
+                check_id="robots_txt",
+                category="Metadata & SEO",
+                status="WARNING",
+                severity="low",
+                resource=robots_info.get("url", final_url),
+                evidence=f"/robots.txt returned {robots_info.get('detail', 'non-200')}.",
+                fix="Serve a valid /robots.txt file (e.g. User-agent: * / Allow: /) and reference your sitemap.",
+            )
+        )
+    else:
+        findings.append(
+            _make_finding(
+                check_id="robots_txt",
+                category="Metadata & SEO",
+                status="PASS",
+                severity="low",
+                resource=robots_info.get("url", final_url),
+                evidence="/robots.txt is reachable and allows crawling.",
+                fix="No action needed.",
+            )
+        )
+
     return findings
 
 
@@ -856,6 +1048,27 @@ async def _check_resource_url(
             return {"url": url, "ok": False, "detail": type(exc).__name__}
 
 
+async def _check_robots_txt(
+    client: Any,
+    base_url: str,
+    *,
+    resolver: Callable[[str, int], list[tuple]] | None = None,
+    pin_ip: bool = False,
+) -> dict[str, Any]:
+    parsed = urlparse(base_url)
+    robots_url = f"{parsed.scheme}://{parsed.netloc}/robots.txt"
+    try:
+        _, ips = validate_public_url(robots_url, resolver=resolver)
+        resp = await _pinned_request(client, "GET", robots_url, ips[0], pin_ip=pin_ip)
+        if 200 <= resp.status_code < 300:
+            body = resp.content[:16384].decode("utf-8", errors="replace").lower()
+            disallow_all = bool(re.search(r"^\s*disallow:\s*/\s*$", body, re.MULTILINE))
+            return {"found": True, "url": robots_url, "disallow_all": disallow_all, "detail": f"HTTP {resp.status_code}"}
+        return {"found": False, "url": robots_url, "disallow_all": False, "detail": f"HTTP {resp.status_code}"}
+    except Exception as exc:
+        return {"found": False, "url": robots_url, "disallow_all": False, "detail": type(exc).__name__}
+
+
 def inspect_fixture(fixture_key: str) -> dict[str, Any]:
     """Run the real inspection logic against a controlled demonstration fixture."""
     started = time.perf_counter()
@@ -873,6 +1086,12 @@ def inspect_fixture(fixture_key: str) -> dict[str, Any]:
         {"url": u, "ok": 200 <= resources.get(u, 404) < 400, "detail": f"HTTP {resources.get(u, 404)}"}
         for u in images
     ]
+    robots_raw = fixture.get("robots_txt")
+    robots_info = (
+        {"found": True, "url": urljoin(final_url, "/robots.txt"), "disallow_all": "disallow: /" in robots_raw.lower()}
+        if isinstance(robots_raw, str)
+        else {"found": False, "url": urljoin(final_url, "/robots.txt"), "detail": "HTTP 404", "disallow_all": False}
+    )
     findings = _evaluate_html_checks(
         final_url=final_url,
         scheme=fixture["scheme"],
@@ -880,6 +1099,8 @@ def inspect_fixture(fixture_key: str) -> dict[str, Any]:
         html=html,
         link_results=link_results,
         image_results=image_results,
+        response_headers=fixture.get("headers"),
+        robots_info=robots_info,
     )
     duration_ms = max(1, int((time.perf_counter() - started) * 1000))
     return {
@@ -966,15 +1187,20 @@ async def inspect_website(
             link_results: list[dict[str, Any]] = []
             image_results: list[dict[str, Any]] = []
 
+            robots_info: dict[str, Any] | None = None
             try:
                 async def _gather_assets():
                     l_tasks = [_check_resource_url(client, sem, u, resolver=resolver, pin_ip=pin_ip) for u in links]
                     i_tasks = [_check_resource_url(client, sem, u, resolver=resolver, pin_ip=pin_ip) for u in images]
-                    l_res = await asyncio.gather(*l_tasks) if l_tasks else []
-                    i_res = await asyncio.gather(*i_tasks) if i_tasks else []
-                    return l_res, i_res
+                    r_task = _check_robots_txt(client, final_url, resolver=resolver, pin_ip=pin_ip)
+                    l_res, i_res, r_res = await asyncio.gather(
+                        asyncio.gather(*l_tasks) if l_tasks else asyncio.sleep(0, result=[]),
+                        asyncio.gather(*i_tasks) if i_tasks else asyncio.sleep(0, result=[]),
+                        r_task,
+                    )
+                    return l_res, i_res, r_res
 
-                link_results, image_results = await asyncio.wait_for(
+                link_results, image_results, robots_info = await asyncio.wait_for(
                     _gather_assets(), timeout=subcheck_budget_seconds
                 )
             except asyncio.TimeoutError:
@@ -983,6 +1209,7 @@ async def inspect_website(
                 if images:
                     images_unverified_reason = "Image resource verification timed out under SLA budget."
 
+            resp_hdrs = {k.lower(): v for k, v in getattr(resp, "headers", {}).items()}
             findings = _evaluate_html_checks(
                 final_url=final_url,
                 scheme=final_scheme,
@@ -990,6 +1217,8 @@ async def inspect_website(
                 html=html,
                 link_results=link_results,
                 image_results=image_results,
+                response_headers=resp_hdrs,
+                robots_info=robots_info,
                 links_unverified_reason=links_unverified_reason,
                 images_unverified_reason=images_unverified_reason,
             )

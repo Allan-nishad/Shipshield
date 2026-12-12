@@ -140,13 +140,28 @@ class InspectionEngineTests(unittest.TestCase):
         html = """<!doctype html><html lang="en"><head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="description" content="Clean launch page." />
+        <meta property="og:title" content="Clean App" />
+        <meta property="og:description" content="Clean launch page." />
+        <meta property="og:image" content="https://example.com/logo.png" />
+        <link rel="canonical" href="https://example.com/" />
+        <link rel="icon" href="/favicon.ico" />
         <title>Clean App</title></head>
-        <body><nav><a href="/docs">Docs</a></nav>
+        <body><h1>Clean App</h1><nav><a href="/docs">Docs</a></nav>
         <img src="/logo.png" alt="Logo" /></body></html>"""
 
         def handler(request: httpx.Request) -> httpx.Response:
             if request.url.path == "/":
-                return httpx.Response(200, text=html)
+                return httpx.Response(
+                    200,
+                    text=html,
+                    headers={
+                        "Strict-Transport-Security": "max-age=31536000",
+                        "X-Content-Type-Options": "nosniff",
+                        "X-Frame-Options": "SAMEORIGIN",
+                    },
+                )
+            if request.url.path == "/robots.txt":
+                return httpx.Response(200, text="User-agent: *\nAllow: /\n")
             return httpx.Response(200)
 
         res = asyncio.run(
