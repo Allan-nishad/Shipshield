@@ -160,8 +160,36 @@
     }
 
     /* Hero / Inspection Form */
-    .hero-head h1 { margin: 0 0 8px; font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; }
-    .hero-head p { margin: 0 0 20px; color: var(--muted); font-size: 0.96rem; max-width: 640px; }
+    .landing-hero {
+      background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 100%);
+      border: 1px solid #FED7AA;
+      border-radius: 12px;
+      padding: 36px 24px 30px;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .landing-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+      background: var(--surface); border: 1px solid #FED7AA; color: var(--primary-hover);
+      margin-bottom: 14px;
+    }
+    .landing-hero h1 { margin: 0 auto 10px; font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; max-width: 660px; line-height: 1.18; }
+    .landing-hero p { margin: 0 auto 22px; color: var(--muted); font-size: 0.98rem; max-width: 580px; }
+    .node-flow {
+      display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+      margin: 0 auto 22px; max-width: 680px;
+    }
+    .node-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 16px; box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 10px; text-align: left; min-width: 170px;
+    }
+    .node-card strong { display: block; font-size: 0.86rem; color: var(--text); }
+    .node-card span { display: block; font-size: 0.75rem; color: var(--muted); }
+    .node-connector { color: var(--primary); font-weight: 700; font-size: 1.1rem; }
+    .hero-head h2 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
+    .hero-head p { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; max-width: 640px; }
 
     .workflow-strip {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
@@ -339,7 +367,9 @@
       .topbar { padding: 10px 16px; }
       .url-form-row { flex-direction: column; }
       .summary-grid { grid-template-columns: repeat(2, 1fr); }
-      .hero-head h1 { font-size: 1.38rem; }
+      .hero-head h1, .landing-hero h1 { font-size: 1.45rem; }
+      .node-connector { display: none; }
+      .node-card { width: 100%; }
       .status-pill .status-text-long { display: none; }
     }
   </style>
@@ -427,15 +457,35 @@
       <main class="content">
         <!-- First-Time / URL Inspection Section -->
         <section id="overviewSection" class="card">
-          <div class="hero-head">
+          <div class="landing-hero">
+            <div class="landing-pill">20 Real Launch Checks · No Login Required</div>
             <h1>Launch your website with confidence.</h1>
             <p>Find broken links, missing metadata, placeholder content and other launch issues before your users do.</p>
+            <div class="node-flow" aria-label="ShipShield Pipeline">
+              <div class="node-card">
+                <span class="wf-num">1</span>
+                <div><strong>Inspect</strong><span>20 HTML &amp; asset checks</span></div>
+              </div>
+              <span class="node-connector" aria-hidden="true">→</span>
+              <div class="node-card">
+                <span class="wf-num">2</span>
+                <div><strong>Repair</strong><span>Copyable AI fix prompt</span></div>
+              </div>
+              <span class="node-connector" aria-hidden="true">→</span>
+              <div class="node-card">
+                <span class="wf-num">3</span>
+                <div><strong>Verify</strong><span>Before &amp; after score diff</span></div>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+              <button id="tryFreeCtaBtn" class="btn btn-primary" type="button">Try for free</button>
+              <button id="heroDemoBtn" class="btn btn-secondary" type="button">Try Broken Website Demo</button>
+            </div>
           </div>
 
-          <div class="workflow-strip" aria-label="ShipShield Workflow">
-            <div class="wf-step"><span class="wf-num">1</span><span>Inspect your website.</span></div>
-            <div class="wf-step"><span class="wf-num">2</span><span>Get actionable fixes.</span></div>
-            <div class="wf-step"><span class="wf-num">3</span><span>Verify improvements.</span></div>
+          <div id="inspectAnchor" class="hero-head">
+            <h2>Inspect your website</h2>
+            <p>Enter an authorized URL below or run the 30-second demo.</p>
           </div>
 
           <div class="url-form-row">
@@ -634,7 +684,8 @@
       </main>
 
       <footer class="site-footer">
-        Powered by Fetch.ai &amp; Luxor Agent Cloud
+        <div><strong>Built on Merry Shipmas</strong> · Credits: <strong>Allan &amp; Daulath</strong></div>
+        <div style="margin-top:4px;">&copy; 2026 ShipShield · Powered by Fetch.ai &amp; Luxor Agent Cloud</div>
       </footer>
     </div>
   </div>
@@ -995,6 +1046,11 @@
     });
 
     // Primary Actions
+    $("tryFreeCtaBtn").addEventListener("click", () => {
+      $("inspectAnchor").scrollIntoView({ behavior: "smooth", block: "center" });
+      $("urlInput").focus();
+    });
+    $("heroDemoBtn").addEventListener("click", runBrokenDemo);
     $("inspectBtn").addEventListener("click", () => runInspection());
     $("urlInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runInspection(); });
 
