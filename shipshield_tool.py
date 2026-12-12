@@ -197,8 +197,18 @@ class _HTMLInspectorParser(HTMLParser):
             self.text_chunks.append(data.strip())
 
 
+_NAT64_WELL_KNOWN_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
+_CGNAT_NETWORK = ipaddress.IPv4Network("100.64.0.0/10")
+
+
 def _is_blocked_ip(ip_str: str) -> bool:
     ip = ipaddress.ip_address(ip_str)
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.ipv4_mapped is not None:
+            return _is_blocked_ip(str(ip.ipv4_mapped))
+        if ip in _NAT64_WELL_KNOWN_PREFIX:
+            embedded_v4 = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+            return _is_blocked_ip(str(embedded_v4))
     if (
         ip.is_private
         or ip.is_loopback
@@ -208,9 +218,8 @@ def _is_blocked_ip(ip_str: str) -> bool:
         or ip.is_unspecified
     ):
         return True
-    # Block Carrier-Grade NAT 100.64.0.0/10 and cloud metadata IPv4 explicitly
     if isinstance(ip, ipaddress.IPv4Address):
-        if ip in ipaddress.IPv4Network("100.64.0.0/10"):
+        if ip in _CGNAT_NETWORK:
             return True
         if str(ip) == "169.254.169.254":
             return True
@@ -297,6 +306,16 @@ def validate_public_url(
     if not resolved_ips:
         raise SSRFError(f"No public IP addresses resolved for '{hostname}'.")
 
+    # Prefer validated public IPv4 > native public IPv6 > NAT64 IPv6
+    def _ip_preference(ip_s: str) -> int:
+        addr = ipaddress.ip_address(ip_s)
+        if isinstance(addr, ipaddress.IPv4Address):
+            return 0
+        if addr in _NAT64_WELL_KNOWN_PREFIX:
+            return 2
+        return 1
+
+    resolved_ips.sort(key=_ip_preference)
     return cleaned, resolved_ips
 
 

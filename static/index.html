@@ -3,376 +3,891 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ShipShield — Ready to ship?</title>
+  <title>ShipShield — Launch your website with confidence</title>
   <style>
     :root {
-      --charcoal-950: #111315;
-      --charcoal-900: #181b20;
-      --charcoal-800: #242931;
-      --offwhite: #f7f8fa;
-      --surface: #ffffff;
-      --border: #e2e6ec;
-      --text: #14171c;
-      --muted: #5c6573;
-      --emerald-600: #059669;
-      --emerald-500: #10b981;
-      --emerald-50: #ecfdf5;
-      --red-600: #dc2626;
-      --red-50: #fef2f2;
-      --amber-600: #d97706;
-      --amber-50: #fffbeb;
-      --slate-500: #64748b;
-      --slate-100: #f1f5f9;
+      --bg: #F8F9FB;
+      --surface: #FFFFFF;
+      --primary: #F97316;
+      --primary-hover: #EA580C;
+      --primary-soft: #FFF7ED;
+      --text: #18181B;
+      --muted: #71717A;
+      --border: #E5E7EB;
+      --success: #16A34A;
+      --success-soft: #F0FDF4;
+      --warning: #D97706;
+      --warning-soft: #FFFBEB;
+      --error: #DC2626;
+      --error-soft: #FEF2F2;
+      --neutral-soft: #F4F4F5;
+      --shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 1px 3px rgba(24, 24, 27, 0.03);
+      --radius: 10px;
+      --sidebar-w: 248px;
+      --sidebar-collapsed-w: 72px;
     }
+
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
     body {
-      margin: 0;
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--offwhite);
+      font-family: "Inter", "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
-    header.topbar {
-      background: var(--charcoal-950);
-      color: #fff;
-      border-bottom: 1px solid var(--charcoal-800);
-      padding: 14px 24px;
-    }
-    .container { max-width: 1080px; margin: 0 auto; }
-    .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
-    .brand-mark {
-      width: 28px; height: 28px; border-radius: 8px;
-      background: linear-gradient(135deg, var(--emerald-500), var(--emerald-600));
-      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 0.9rem;
-    }
-    .tagline { color: #a1aab8; font-size: 0.85rem; }
-    .hero {
-      background: var(--charcoal-900);
-      color: #fff;
-      padding: 40px 24px 48px;
-      border-bottom: 1px solid var(--charcoal-800);
-    }
-    .hero h1 { margin: 0 0 8px; font-size: 2.15rem; letter-spacing: -0.03em; }
-    .hero p { margin: 0 0 22px; color: #b7c0ce; font-size: 1.05rem; max-width: 640px; }
-    .inspect-card {
+
+    a { color: inherit; text-decoration: none; }
+    button, input { font-family: inherit; }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; overflow-wrap: anywhere; word-break: break-word; }
+
+    /* App Shell */
+    .app-shell { display: flex; min-height: 100vh; width: 100%; }
+
+    .sidebar {
+      width: var(--sidebar-w);
       background: var(--surface);
-      color: var(--text);
-      border-radius: 14px;
-      padding: 20px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 12px;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 40;
+      transition: width 0.18s ease, transform 0.2s ease;
+    }
+    .sidebar.collapsed { width: var(--sidebar-collapsed-w); }
+    .sidebar.collapsed .nav-label,
+    .sidebar.collapsed .brand-text,
+    .sidebar.collapsed .nav-section-label,
+    .sidebar.collapsed .sidebar-foot-text { display: none; }
+    .sidebar.collapsed .nav-item { justify-content: center; padding: 10px; }
+
+    .brand-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 8px 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      background: var(--primary); color: #fff;
+      display: grid; place-items: center;
+    }
+    .brand-text strong { display: block; font-size: 0.98rem; letter-spacing: -0.01em; }
+    .brand-text span { display: block; font-size: 0.74rem; color: var(--muted); }
+
+    .nav-section-label {
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted);
+      padding: 12px 10px 6px;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 8px;
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 0.88rem; font-weight: 500; cursor: pointer;
+      text-align: left; width: 100%;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .nav-item:hover { background: var(--bg); color: var(--text); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary-hover); font-weight: 600; }
+    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    .sidebar-foot {
+      border-top: 1px solid var(--border);
+      padding: 12px 8px 4px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .main-wrap {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.18s ease;
+    }
+    .sidebar.collapsed + .main-wrap { margin-left: var(--sidebar-collapsed-w); }
+
+    /* Top Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); display: grid; place-items: center; cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--bg); }
+    .mobile-menu-btn { display: none; }
+    .page-title { font-size: 1rem; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 500;
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .status-pill.online { background: var(--success-soft); border-color: #BBF7D0; color: var(--success); }
+    .status-pill.online .status-dot { background: var(--success); }
+    .status-pill.offline { background: var(--warning-soft); border-color: #FDE68A; color: var(--warning); }
+    .status-pill.offline .status-dot { background: var(--warning); }
+
+    /* Content */
+    .content { padding: 24px; max-width: 1120px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+    .card {
+      background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
     }
-    .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Hero / Inspection Form */
+    .hero-head h1 { margin: 0 0 8px; font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; }
+    .hero-head p { margin: 0 0 20px; color: var(--muted); font-size: 0.96rem; max-width: 640px; }
+
+    .workflow-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      margin-bottom: 20px;
+    }
+    .wf-step {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 14px; display: flex; align-items: center; gap: 10px;
+      font-size: 0.85rem; font-weight: 500;
+    }
+    .wf-num {
+      width: 22px; height: 22px; border-radius: 999px; flex-shrink: 0;
+      background: var(--primary-soft); color: var(--primary-hover);
+      font-size: 0.75rem; font-weight: 700; display: grid; place-items: center;
+    }
+
+    .url-form-row { display: flex; gap: 10px; align-items: stretch; }
     .url-input {
-      flex: 1; min-width: 240px; padding: 12px 14px; border-radius: 10px;
-      border: 1px solid var(--border); font-size: 0.98rem; background: var(--offwhite); color: var(--text);
+      flex: 1; min-width: 0;
+      padding: 12px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      font-size: 0.95rem; color: var(--text);
     }
-    .url-input:focus { outline: 2px solid var(--emerald-500); border-color: var(--emerald-600); background: #fff; }
-    button {
-      border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; font-size: 0.92rem;
-      cursor: pointer; transition: transform 0.08s ease, background 0.15s ease;
+    .url-input:focus { border-color: var(--primary); outline: 2px solid rgba(249, 115, 22, 0.18); outline-offset: 0; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent; white-space: nowrap; min-height: 42px;
+      transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
     }
-    button:active { transform: translateY(1px); }
-    .btn-primary { background: var(--emerald-600); color: #fff; }
-    .btn-primary:hover { background: #047857; }
-    .btn-secondary { background: var(--charcoal-800); color: #fff; }
-    .btn-secondary:hover { background: var(--charcoal-950); }
-    .btn-ghost { background: var(--offwhite); color: var(--text); border: 1px solid var(--border); }
-    .btn-ghost:hover { background: #eaeef4; }
-    .auth-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; font-size: 0.88rem; color: var(--muted); }
-    .auth-label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); font-weight: 500; }
-    main { padding: 28px 24px 56px; }
-    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }
-    .step-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .step-num { color: var(--emerald-600); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .step-card h3 { margin: 4px 0 4px; font-size: 1rem; }
-    .step-card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 20px; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 16px 0; }
-    .metric { background: var(--offwhite); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .metric .k { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .metric .v { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
-    .actions-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
-    .finding { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px; background: #fff; }
-    .finding-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
-    .pill-PASS { background: var(--emerald-50); color: var(--emerald-600); }
-    .pill-FAIL { background: var(--red-50); color: var(--red-600); }
-    .pill-WARNING { background: var(--amber-50); color: var(--amber-600); }
-    .pill-UNVERIFIED, .pill-NOT_APPLICABLE { background: var(--slate-100); color: var(--slate-500); }
-    details { margin-top: 8px; font-size: 0.88rem; color: var(--muted); }
-    details summary { cursor: pointer; color: var(--text); font-weight: 500; }
-    .error-box { background: var(--red-50); border: 1px solid #fecaca; color: var(--red-600); border-radius: 10px; padding: 14px; margin-top: 12px; }
-    .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; }
-    .compare-box { background: var(--offwhite); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .hidden { display: none; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg); }
+    .btn-sm { min-height: 34px; padding: 6px 12px; font-size: 0.82rem; }
+
+    .form-meta-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-top: 12px; flex-wrap: wrap;
+      font-size: 0.82rem; color: var(--muted);
+    }
+    .auth-check { display: inline-flex; align-items: center; gap: 8px; color: var(--text); cursor: pointer; font-weight: 500; }
+    .auth-check input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+    .demo-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .demo-bar-label { font-size: 0.8rem; color: var(--muted); font-weight: 500; margin-right: 4px; }
+
+    .alert-box {
+      margin-top: 14px; padding: 12px 14px; border-radius: 8px;
+      font-size: 0.88rem; display: flex; align-items: flex-start; gap: 10px;
+    }
+    .alert-error { background: var(--error-soft); border: 1px solid #FECACA; color: var(--error); }
+    .alert-info { background: var(--primary-soft); border: 1px solid #FED7AA; color: #9A3412; }
+
+    /* Loading Spinner */
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Dashboard Grid */
+    .dash-top-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
+    .score-value { font-size: 2.4rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+    .progress-track {
+      width: 100%; height: 10px; border-radius: 999px; background: var(--neutral-soft);
+      overflow: hidden; margin: 14px 0 10px;
+    }
+    .progress-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width 0.3s ease; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 16px; }
+    .stat-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; text-align: left;
+    }
+    .stat-box .k { font-size: 0.74rem; color: var(--muted); font-weight: 500; }
+    .stat-box .v { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+
+    /* Donut */
+    .donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .donut-legend { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 150px; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; }
+    .legend-left { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Badges & Findings */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+    }
+    .badge-PASS { background: var(--success-soft); color: var(--success); }
+    .badge-FAIL { background: var(--error-soft); color: var(--error); }
+    .badge-WARNING { background: var(--warning-soft); color: var(--warning); }
+    .badge-UNVERIFIED, .badge-NOT_APPLICABLE { background: var(--neutral-soft); color: var(--muted); }
+    .badge-DEMO { background: var(--primary-soft); color: var(--primary-hover); }
+
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .section-head h2 { margin: 0; font-size: 1.12rem; font-weight: 600; }
+    .section-sub { margin: 4px 0 0; font-size: 0.86rem; color: var(--muted); }
+
+    .issue-card {
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px; margin-bottom: 12px; background: var(--surface);
+    }
+    .issue-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .issue-title { font-weight: 600; font-size: 0.95rem; }
+    .issue-desc { font-size: 0.88rem; color: var(--muted); margin: 6px 0 10px; }
+    .issue-action { font-size: 0.86rem; background: var(--bg); border-radius: 6px; padding: 8px 10px; border: 1px solid var(--border); }
+    details.tech-details { margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+    details.tech-details summary { cursor: pointer; font-weight: 500; color: var(--text); }
+    .tech-box { margin-top: 8px; padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; overflow-wrap: anywhere; }
+
+    /* Compare Grid */
+    .compare-scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .compare-buckets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .bucket-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+    }
+    .bucket-card ul { margin: 8px 0 0; padding-left: 18px; font-size: 0.84rem; color: var(--muted); }
+
+    /* Environment & Footer */
+    .env-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .env-item { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-wrap: anywhere; }
+    .env-item .k { font-size: 0.74rem; color: var(--muted); }
+    .env-item .v { font-size: 0.9rem; font-weight: 600; margin-top: 2px; }
+
+    .site-footer {
+      text-align: center; padding: 20px 24px 32px;
+      font-size: 0.8rem; color: var(--muted);
+    }
+    .hidden { display: none !important; }
+
+    /* Mobile Drawer Backdrop */
+    .drawer-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(24, 24, 27, 0.35); z-index: 35;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .dash-top-grid { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 899px) {
+      .sidebar { transform: translateX(-100%); width: var(--sidebar-w) !important; }
+      .sidebar.open { transform: translateX(0); }
+      .main-wrap, .sidebar.collapsed + .main-wrap { margin-left: 0; }
+      .desktop-collapse-btn { display: none; }
+      .mobile-menu-btn { display: grid; }
+      .workflow-strip { grid-template-columns: 1fr; }
+      .compare-scores, .compare-buckets { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .content { padding: 16px; gap: 16px; }
+      .card { padding: 16px; }
+      .topbar { padding: 10px 16px; }
+      .url-form-row { flex-direction: column; }
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-head h1 { font-size: 1.38rem; }
+      .status-pill .status-text-long { display: none; }
+    }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <div class="brand-mark">S</div>
-        <span>ShipShield</span>
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div>
+        <div class="brand-row">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <div class="brand-text">
+            <strong>ShipShield</strong>
+            <span>Launch Readiness</span>
+          </div>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item active" data-target="overviewSection" data-title="Overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+            <span class="nav-label">Overview</span>
+          </button>
+          <button class="nav-item" data-target="resultsSection" data-title="Website Inspection">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span class="nav-label">Website Inspection</span>
+          </button>
+          <button class="nav-item" data-target="repairSection" data-title="Repair Recommendations">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            <span class="nav-label">Repair Recommendations</span>
+          </button>
+          <button class="nav-item" data-target="compareSection" data-title="Compare Results">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+            <span class="nav-label">Compare Results</span>
+          </button>
+          <button class="nav-item" data-target="reportsSection" data-title="Reports">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            <span class="nav-label">Reports</span>
+          </button>
+        </nav>
+
+        <div class="nav-section-label">Resources</div>
+        <nav class="nav-list">
+          <button class="nav-item" data-target="agentSection" data-title="AI Agent &amp; Environment">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+            <span class="nav-label">AI Agent</span>
+          </button>
+          <button class="nav-item" data-target="howItWorksSection" data-title="How It Works">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+            <span class="nav-label">How It Works</span>
+          </button>
+        </nav>
       </div>
-      <div class="tagline">AI builds it. ShipShield makes sure it works.</div>
+
+      <div class="sidebar-foot">
+        <div class="sidebar-foot-text">Static HTML &amp; Asset Checks</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="icon-btn mobile-menu-btn" type="button" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <button id="collapseBtn" class="icon-btn desktop-collapse-btn" type="button" aria-label="Toggle sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+          </button>
+          <h2 id="pageTitle" class="page-title">Overview</h2>
+        </div>
+
+        <div class="topbar-right">
+          <div id="healthPill" class="status-pill" title="Backend /health status">
+            <span class="status-dot"></span>
+            <span id="healthText">Checking</span>
+          </div>
+          <button id="helpShortcutBtn" class="btn btn-secondary btn-sm" type="button">How It Works</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- First-Time / URL Inspection Section -->
+        <section id="overviewSection" class="card">
+          <div class="hero-head">
+            <h1>Launch your website with confidence.</h1>
+            <p>Find broken links, missing metadata, placeholder content and other launch issues before your users do.</p>
+          </div>
+
+          <div class="workflow-strip" aria-label="ShipShield Workflow">
+            <div class="wf-step"><span class="wf-num">1</span><span>Inspect your website.</span></div>
+            <div class="wf-step"><span class="wf-num">2</span><span>Get actionable fixes.</span></div>
+            <div class="wf-step"><span class="wf-num">3</span><span>Verify improvements.</span></div>
+          </div>
+
+          <div class="url-form-row">
+            <input id="urlInput" class="url-input" type="text" placeholder="https://yourwebsite.com" aria-label="Website URL" />
+            <button id="inspectBtn" class="btn btn-primary" type="button">
+              <span id="inspectBtnText">Inspect Website</span>
+            </button>
+            <button id="tryDemoBtn" class="btn btn-secondary" type="button">Try Demo</button>
+          </div>
+
+          <div class="form-meta-row">
+            <label class="auth-check">
+              <input id="authCheckbox" type="checkbox" checked />
+              <span>I confirm I own or am authorized to inspect this website.</span>
+            </label>
+            <span>Only inspect websites you own or have permission to test.</span>
+          </div>
+
+          <div class="demo-bar">
+            <span class="demo-bar-label">30-second demo:</span>
+            <button id="demoBrokenBtn" class="btn btn-secondary btn-sm" type="button">Try Broken Website Demo</button>
+            <button id="demoFixedBtn" class="btn btn-secondary btn-sm" type="button">View Fixed Website Demo</button>
+            <button id="demoCompareBtn" class="btn btn-secondary btn-sm" type="button">Compare Demo Results</button>
+          </div>
+
+          <div id="errorBox" class="alert-box alert-error hidden" role="alert"></div>
+          <div id="statusNote" class="alert-box alert-info hidden" role="status"></div>
+        </section>
+
+        <!-- Inspection Results Dashboard -->
+        <section id="resultsSection" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
+          <div class="dash-top-grid">
+            <!-- Launch Readiness Score -->
+            <div class="card">
+              <div class="section-head" style="margin-bottom:8px;">
+                <div>
+                  <span id="targetLabelBadge" class="badge badge-DEMO">Simulated Demo</span>
+                  <h2 id="inspectedUrlHeading" style="margin-top:6px; overflow-wrap:anywhere;">—</h2>
+                </div>
+                <span id="scanDurationBadge" style="font-size:0.82rem; color:var(--muted);">—</span>
+              </div>
+
+              <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-top:8px;">
+                <div id="readinessScore" class="score-value">0%</div>
+                <div id="readinessRatio" style="font-size:0.9rem; color:var(--muted);">0 of 0 checks passed</div>
+              </div>
+              <div class="progress-track" aria-label="Launch readiness score bar">
+                <div id="readinessBar" class="progress-fill" style="width:0%;"></div>
+              </div>
+              <p style="margin:0; font-size:0.82rem; color:var(--muted);">
+                Static launch-readiness score based on HTML, metadata, links, and images — not a comprehensive security or performance rating.
+              </p>
+
+              <div class="summary-grid">
+                <div class="stat-box"><div class="k">Passed</div><div class="v" id="cntPassed" style="color:var(--success);">0</div></div>
+                <div class="stat-box"><div class="k">Warnings</div><div class="v" id="cntWarning" style="color:var(--warning);">0</div></div>
+                <div class="stat-box"><div class="k">Failed</div><div class="v" id="cntFailed" style="color:var(--error);">0</div></div>
+                <div class="stat-box"><div class="k">Unverified</div><div class="v" id="cntUnverified" style="color:var(--muted);">0</div></div>
+                <div class="stat-box"><div class="k">Not applicable</div><div class="v" id="cntNA" style="color:var(--muted);">0</div></div>
+              </div>
+            </div>
+
+            <!-- Inspection Breakdown Donut -->
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <h2>Inspection Breakdown</h2>
+                  <p class="section-sub">Actual distribution across 13 static HTML checks.</p>
+                </div>
+              </div>
+              <div class="donut-wrap">
+                <svg id="donutSvg" width="144" height="144" viewBox="0 0 144 144" aria-label="Inspection check distribution"></svg>
+                <div id="donutLegend" class="donut-legend"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Issues to Fix -->
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Issues to Fix</h2>
+                <p id="issuesSub" class="section-sub">Actionable findings from the inspected HTML and assets.</p>
+              </div>
+            </div>
+            <div id="issuesList"></div>
+          </div>
+        </section>
+
+        <!-- Repair Recommendations -->
+        <section id="repairSection" class="card hidden">
+          <div class="section-head">
+            <div>
+              <h2>Fix your website</h2>
+              <p class="section-sub">Follow these recommendations or copy the generated repair prompt into your AI coding assistant. ShipShield never modifies external websites automatically.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="copyPromptBtn" class="btn btn-primary btn-sm" type="button">Copy Repair Prompt</button>
+              <button id="reinspectBtn" class="btn btn-secondary btn-sm" type="button">Reinspect Website</button>
+            </div>
+          </div>
+          <div id="copyFeedback" class="alert-box alert-info hidden" role="status"></div>
+          <div id="repairList"></div>
+        </section>
+
+        <!-- Before-and-After Comparison -->
+        <section id="compareSection" class="card">
+          <div class="section-head">
+            <div>
+              <h2>Compare Results</h2>
+              <p class="section-sub">Inspect → Repair → Verify: save a baseline and compare after fixing issues.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="saveBaselineBtn" class="btn btn-secondary btn-sm" type="button">Save Current as Baseline</button>
+              <button id="compareNowBtn" class="btn btn-secondary btn-sm" type="button">Compare Results</button>
+            </div>
+          </div>
+
+          <div id="compareEmpty" style="font-size:0.88rem; color:var(--muted); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:16px;">
+            No previous baseline saved yet. Run an inspection and click <strong>Save Current as Baseline</strong>, or click <strong>Compare Demo Results</strong> above to see a before-and-after comparison.
+          </div>
+
+          <div id="compareBody" class="hidden">
+            <div id="compareTargetNote" style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;"></div>
+            <div class="compare-scores">
+              <div class="stat-box"><div class="k">Previous Inspection Score</div><div class="v" id="cmpPrevScore">—</div></div>
+              <div class="stat-box"><div class="k">Latest Inspection Score</div><div class="v" id="cmpCurrScore">—</div></div>
+              <div class="stat-box"><div class="k">Score Improvement</div><div class="v" id="cmpDelta">—</div></div>
+            </div>
+            <div id="compareBuckets" class="compare-buckets"></div>
+          </div>
+        </section>
+
+        <!-- Reports -->
+        <section id="reportsSection" class="card">
+          <div class="section-head">
+            <div>
+              <h2>Reports</h2>
+              <p class="section-sub">Download the latest inspection report or start a fresh website check.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="downloadReportBtn" class="btn btn-secondary btn-sm" type="button" disabled>Download Report</button>
+              <button id="newInspectionBtn" class="btn btn-secondary btn-sm" type="button">Start New Inspection</button>
+            </div>
+          </div>
+          <div id="reportHint" style="font-size:0.86rem; color:var(--muted);">Run an inspection to enable JSON report downloads.</div>
+        </section>
+
+        <!-- AI Agent & Inspection Environment -->
+        <section id="agentSection" class="card">
+          <div class="section-head">
+            <div>
+              <h2>AI Agent &amp; Inspection Environment</h2>
+              <p class="section-sub">Verified Fetch.ai specialist and isolated Luxor sandbox execution status.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="luxorLiveBadge" class="badge badge-UNVERIFIED">No inspection run yet</span>
+              <a class="btn btn-primary btn-sm" href="https://agentverse.ai/agents/details/agent1qgezgzzuc3y3px28xctwp4lzj3txv8xxpaav79r6vkm7gvsfn8qn2zcl0zs/profile" target="_blank" rel="noopener noreferrer">Open AI Agent</a>
+            </div>
+          </div>
+
+          <div id="envSummaryGrid" class="env-grid">
+            <div class="env-item"><div class="k">Execution Provider</div><div class="v" id="envProvider">—</div></div>
+            <div class="env-item"><div class="k">Sandbox Status</div><div class="v" id="envSandboxStatus">—</div></div>
+            <div class="env-item"><div class="k">Inspection Duration</div><div class="v" id="envDuration">—</div></div>
+            <div class="env-item"><div class="k">Sandbox Cleanup</div><div class="v" id="envCleanup">—</div></div>
+          </div>
+
+          <details class="tech-details" style="margin-top:12px;">
+            <summary>View Technical Details</summary>
+            <div id="envTechDetails" class="tech-box">Run an inspection to inspect Sandbox ID, exit code, repair engine, and static inspection scope.</div>
+          </details>
+        </section>
+
+        <!-- How It Works -->
+        <section id="howItWorksSection" class="card">
+          <div class="section-head">
+            <div>
+              <h2>How It Works</h2>
+              <p class="section-sub">What ShipShield checks and what its static HTML scope covers.</p>
+            </div>
+          </div>
+          <div style="font-size:0.88rem; color:var(--muted); display:grid; gap:8px;">
+            <div><strong>1. Static HTML &amp; Asset Checks:</strong> Evaluates availability, HTTP status, HTTPS, page title, meta description, viewport tag, up to 5 internal links, up to 5 images, image alt descriptions, placeholder copy, empty navigation targets, duplicate HTML IDs, and document language.</div>
+            <div><strong>2. Security Boundaries:</strong> Blocks private networks, loopback/metadata IPs, unsafe redirects, and non-HTTP(S) protocols.</div>
+            <div><strong>3. Scope Limitations:</strong> Static HTML inspection only — does not run client-side JavaScript, render mobile layouts, or perform authenticated browser testing.</div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        Powered by Fetch.ai &amp; Luxor Agent Cloud
+      </footer>
     </div>
-  </header>
-
-  <section class="hero">
-    <div class="container">
-      <h1>Ready to ship?</h1>
-      <p>Find what's broken before your customers do.</p>
-      <div class="inspect-card">
-        <div class="input-row">
-          <input id="urlInput" class="url-input" type="text" value="fixture://demo-broken" placeholder="https://example.com or fixture://demo-broken" aria-label="Website URL" />
-          <button id="runBtn" class="btn-primary" type="button">Run Inspection</button>
-          <button id="tryDemoBtn" class="btn-secondary" type="button">Try Demo</button>
-        </div>
-        <div class="auth-row">
-          <label class="auth-label">
-            <input id="authCheckbox" type="checkbox" checked />
-            I confirm I am authorized to inspect this website.
-          </label>
-          <span>No login required · Static HTML &amp; bounded asset checks (max 5 links, 5 images)</span>
-        </div>
-        <div id="errorBox" class="error-box hidden"></div>
-      </div>
-    </div>
-  </section>
-
-  <main class="container">
-    <section class="steps-grid">
-      <div class="step-card">
-        <div class="step-num">Step 1 · Inspect</div>
-        <h3>Deterministic Checks</h3>
-        <p>Checks HTTPS, metadata, internal links, images, alt text, placeholders, empty navs, duplicate IDs, and document language.</p>
-      </div>
-      <div class="step-card">
-        <div class="step-num">Step 2 · Repair</div>
-        <h3>AI Repair Prompt</h3>
-        <p>Generates prioritized fixes with verified technical evidence you can copy directly into your coding agent.</p>
-      </div>
-      <div class="step-card">
-        <div class="step-num">Step 3 · Verify</div>
-        <h3>Before &amp; After Diff</h3>
-        <p>Saves a local baseline and compares subsequent scans to track resolved, persistent, new, and unverified issues.</p>
-      </div>
-    </section>
-
-    <section id="resultsSection" class="panel hidden">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
-        <div>
-          <span id="simBadge" class="pill pill-WARNING"></span>
-          <h2 id="resultTitle" style="margin:6px 0 2px; font-size:1.25rem;">Inspection Results</h2>
-          <div id="resultMeta" style="color:var(--muted); font-size:0.88rem;"></div>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="verifyFixedDemoBtn" class="btn-primary hidden" type="button">Simulate Repair &amp; Verify (demo-fixed)</button>
-        </div>
-      </div>
-
-      <div class="metrics">
-        <div class="metric"><div class="k">Pass Rate</div><div class="v" id="mPassRate">—</div></div>
-        <div class="metric"><div class="k">Passed</div><div class="v" id="mPassed" style="color:var(--emerald-600);">0</div></div>
-        <div class="metric"><div class="k">Failed</div><div class="v" id="mFailed" style="color:var(--red-600);">0</div></div>
-        <div class="metric"><div class="k">Warnings</div><div class="v" id="mWarn" style="color:var(--amber-600);">0</div></div>
-        <div class="metric"><div class="k">Unverified</div><div class="v" id="mUnverified" style="color:var(--slate-500);">0</div></div>
-        <div class="metric"><div class="k">Duration</div><div class="v" id="mDuration">—</div></div>
-      </div>
-
-      <div class="actions-bar">
-        <button id="copyPromptBtn" class="btn-primary" type="button">Copy repair prompt</button>
-        <button id="downloadBtn" class="btn-ghost" type="button">Download report</button>
-        <button id="reinspectBtn" class="btn-ghost" type="button">Reinspect</button>
-        <button id="saveBaselineBtn" class="btn-ghost" type="button">Save as baseline</button>
-        <button id="compareBtn" class="btn-ghost" type="button">Compare results</button>
-        <button id="newBtn" class="btn-ghost" type="button">Start new inspection</button>
-      </div>
-      <div id="actionStatus" style="font-size:0.85rem; color:var(--emerald-600); min-height:20px;"></div>
-
-      <div id="comparePanel" class="panel hidden" style="background:var(--offwhite); margin-top:12px;">
-        <h3 style="margin:0 0 6px; font-size:1.05rem;">Inspect → Repair → Verify Comparison</h3>
-        <div id="compareSummary" style="font-size:0.9rem; color:var(--muted);"></div>
-        <div id="compareGrid" class="compare-grid"></div>
-      </div>
-
-      <div id="executionDetailsPanel" class="panel" style="background:var(--offwhite); margin-top:12px; padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-          <strong style="font-size:0.95rem;">Execution Details &amp; Runtime Proof</strong>
-          <span id="providerBadge" class="pill pill-UNVERIFIED">local-ssrf-sandbox</span>
-        </div>
-        <div id="executionDetailsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; font-size:0.84rem; color:var(--muted);"></div>
-      </div>
-
-      <h3 style="margin:18px 0 10px; font-size:1.05rem;">Categorized Findings</h3>
-      <div id="findingsList"></div>
-      <div id="limitationsBox" style="margin-top:14px; font-size:0.82rem; color:var(--muted);"></div>
-    </section>
-  </main>
+  </div>
 
   <script>
-    const BASELINE_KEY = "shipshield_baseline_v1";
+    const BASELINE_KEY = "shipshield_baseline_v2";
+    const AGENTVERSE_PROFILE_URL = "https://agentverse.ai/agents/details/agent1qgezgzzuc3y3px28xctwp4lzj3txv8xxpaav79r6vkm7gvsfn8qn2zcl0zs/profile";
+
+    const FRIENDLY_CHECKS = {
+      availability: { title: "Website unreachable", passTitle: "Website is reachable", desc: "Checks whether the server responds to an HTTP request." },
+      http_status: { title: "Page returned an HTTP error", passTitle: "Healthy HTTP response", desc: "Verifies the page returns a 2xx or 3xx status code." },
+      https_usage: { title: "Website is not using HTTPS", passTitle: "HTTPS is enabled", desc: "Protects visitors with encrypted HTTPS transport." },
+      page_title: { title: "Missing page title", passTitle: "Page title is set", desc: "Shown in browser tabs, bookmarks, and search results." },
+      meta_description: { title: "Missing page description", passTitle: "Page description is set", desc: "Provides summary text for search engines and link previews." },
+      viewport_meta: { title: "Missing mobile viewport tag", passTitle: "Mobile viewport tag is set", desc: "Helps mobile browsers scale the page properly." },
+      broken_internal_links: { title: "Broken website links", passTitle: "Sampled internal links work", desc: "Checks up to 5 internal links for 404 or server errors." },
+      unavailable_images: { title: "Broken or missing images", passTitle: "Sampled images loaded", desc: "Checks up to 5 image assets for valid HTTP responses." },
+      image_alt: { title: "Images missing descriptions", passTitle: "Image alt text is present", desc: "Improves accessibility and screen-reader support." },
+      placeholder_content: { title: "Placeholder text left on page", passTitle: "No placeholder text found", desc: "Detects common unfinished copy such as Lorem ipsum or Coming Soon." },
+      empty_nav_targets: { title: "Empty navigation links", passTitle: "Navigation links have targets", desc: "Finds navigation links pointing to '#', empty hrefs, or javascript:." },
+      duplicate_ids: { title: "Duplicate HTML IDs", passTitle: "HTML IDs are unique", desc: "Duplicate IDs can break anchor links, labels, and scripts." },
+      html_lang: { title: "Missing document language", passTitle: "Document language is declared", desc: "Helps screen readers and browsers identify page language." },
+    };
+
     let currentReport = null;
+    let isInspecting = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+      ));
+    }
 
     function showError(msg) {
-      const box = document.getElementById("errorBox");
+      const box = $("errorBox");
+      if (!msg) { box.classList.add("hidden"); box.textContent = ""; return; }
+      box.innerHTML = `<div><strong>Inspection could not complete:</strong> ${escapeHtml(msg)}<div style="margin-top:4px; color:var(--text);">Check the URL (include <code>https://</code>), confirm authorization, or click <strong>Try Demo</strong>.</div></div>`;
+      box.classList.remove("hidden");
+    }
+
+    function showNote(msg) {
+      const box = $("statusNote");
       if (!msg) { box.classList.add("hidden"); box.textContent = ""; return; }
       box.textContent = msg;
       box.classList.remove("hidden");
     }
 
-    async function runInspection(targetUrl) {
-      showError("");
-      const url = (targetUrl ?? document.getElementById("urlInput").value).trim();
-      const authorized = document.getElementById("authCheckbox").checked;
-      document.getElementById("urlInput").value = url;
-      document.getElementById("actionStatus").textContent = "Running inspection...";
+    function setBusy(busy) {
+      isInspecting = busy;
+      $("inspectBtn").disabled = busy;
+      $("tryDemoBtn").disabled = busy;
+      $("demoBrokenBtn").disabled = busy;
+      $("demoFixedBtn").disabled = busy;
+      $("demoCompareBtn").disabled = busy;
+      $("reinspectBtn").disabled = busy;
+      $("inspectBtnText").innerHTML = busy
+        ? '<span class="spinner" aria-hidden="true"></span> Inspecting...'
+        : "Inspect Website";
+    }
 
-      const res = await fetch("/api/inspect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, authorized }),
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        showError(data.error || "Inspection failed.");
-        document.getElementById("actionStatus").textContent = "";
+    async function checkHealth() {
+      const pill = $("healthPill");
+      const txt = $("healthText");
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          pill.className = "status-pill online";
+          txt.textContent = "System Online";
+        } else {
+          pill.className = "status-pill offline";
+          txt.textContent = "Degraded";
+        }
+      } catch {
+        pill.className = "status-pill offline";
+        txt.textContent = "Unavailable";
+      }
+    }
+
+    async function runInspection(targetUrl) {
+      if (isInspecting) return;
+      showError("");
+      showNote("");
+      const url = (targetUrl ?? $("urlInput").value).trim();
+      if (!url) {
+        showError("Please enter a website URL such as https://yourwebsite.com.");
         return;
       }
-      currentReport = data;
-      renderReport(data);
-      document.getElementById("actionStatus").textContent = "";
+      $("urlInput").value = url;
+      const authorized = $("authCheckbox").checked;
+      setBusy(true);
+
+      try {
+        const res = await fetch("/api/inspect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, authorized }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showError(data.error || `Server returned HTTP ${res.status}.`);
+          return;
+        }
+        currentReport = data;
+        renderReport(data);
+        $("resultsSection").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        showError("Network error while contacting ShipShield.");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function renderDonut(summary) {
+      const items = [
+        { label: "Passed", count: summary.passed || 0, color: "#16A34A" },
+        { label: "Warnings", count: summary.warning || 0, color: "#D97706" },
+        { label: "Failed", count: summary.failed || 0, color: "#DC2626" },
+        { label: "Unverified", count: summary.unverified || 0, color: "#71717A" },
+        { label: "Not applicable", count: summary.not_applicable || 0, color: "#D4D4D8" },
+      ];
+      const total = items.reduce((a, b) => a + b.count, 0) || 1;
+      const r = 54;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+      const circles = items.map((item) => {
+        const len = (item.count / total) * circ;
+        const el = `<circle cx="72" cy="72" r="${r}" fill="none" stroke="${item.color}" stroke-width="18" stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 72 72)" />`;
+        offset += len;
+        return el;
+      }).join("");
+
+      $("donutSvg").innerHTML = `
+        <circle cx="72" cy="72" r="${r}" fill="none" stroke="#F4F4F5" stroke-width="18" />
+        ${circles}
+        <text x="72" y="70" text-anchor="middle" font-size="18" font-weight="700" fill="#18181B">${summary.pass_percentage}%</text>
+        <text x="72" y="88" text-anchor="middle" font-size="11" fill="#71717A">${summary.passed}/${summary.denominator} pass</text>
+      `;
+
+      $("donutLegend").innerHTML = items.map((i) => `
+        <div class="legend-item">
+          <span class="legend-left"><span class="legend-dot" style="background:${i.color};"></span>${i.label}</span>
+          <strong>${i.count}</strong>
+        </div>
+      `).join("");
     }
 
     function renderReport(report) {
-      document.getElementById("resultsSection").classList.remove("hidden");
-      document.getElementById("simBadge").textContent = report.label || (report.simulated ? "SIMULATED DEMO FIXTURE" : "LIVE STATIC HTML");
-      document.getElementById("resultTitle").textContent = report.final_url || report.target_url;
-      document.getElementById("resultMeta").textContent = `Target: ${report.target_url} · Static HTML inspection`;
-
-      const demoFixBtn = document.getElementById("verifyFixedDemoBtn");
-      if (report.target_url === "fixture://demo-broken") {
-        demoFixBtn.classList.remove("hidden");
-      } else {
-        demoFixBtn.classList.add("hidden");
-      }
+      $("resultsSection").classList.remove("hidden");
+      $("repairSection").classList.remove("hidden");
+      $("downloadReportBtn").disabled = false;
+      $("reportHint").textContent = `Report ready for ${report.final_url || report.target_url} (${report.duration_ms} ms).`;
 
       const s = report.summary;
-      document.getElementById("mPassRate").textContent = `${s.pass_percentage}% (${s.passed}/${s.denominator})`;
-      document.getElementById("mPassed").textContent = s.passed;
-      document.getElementById("mFailed").textContent = s.failed;
-      document.getElementById("mWarn").textContent = s.warning;
-      document.getElementById("mUnverified").textContent = s.unverified;
-      document.getElementById("mDuration").textContent = `${report.duration_ms} ms`;
+      const badge = $("targetLabelBadge");
+      if (report.simulated) {
+        badge.textContent = "Simulated Demo Inspection";
+        badge.className = "badge badge-DEMO";
+      } else if ((report.execution || {}).provider === "luxor-agent-cloud") {
+        badge.textContent = "Live Luxor Sandbox Inspection";
+        badge.className = "badge badge-PASS";
+      } else {
+        badge.textContent = "Live Static Inspection";
+        badge.className = "badge badge-UNVERIFIED";
+      }
 
-      const list = document.getElementById("findingsList");
-      list.innerHTML = report.findings.map((f) => `
-        <div class="finding">
-          <div class="finding-head">
-            <div>
-              <strong>${f.check_id}</strong>
-              <span style="color:var(--muted); font-size:0.84rem;"> · ${f.category} · severity: ${f.severity}</span>
+      $("inspectedUrlHeading").textContent = report.final_url || report.target_url;
+      $("scanDurationBadge").textContent = `Completed in ${report.duration_ms} ms`;
+      $("readinessScore").textContent = `${s.pass_percentage}%`;
+      $("readinessRatio").textContent = `${s.passed} of ${s.denominator} applicable checks passed`;
+      $("readinessBar").style.width = `${Math.min(100, Math.max(0, s.pass_percentage))}%`;
+
+      $("cntPassed").textContent = s.passed;
+      $("cntWarning").textContent = s.warning;
+      $("cntFailed").textContent = s.failed;
+      $("cntUnverified").textContent = s.unverified;
+      $("cntNA").textContent = s.not_applicable;
+      renderDonut(s);
+
+      // Issues to fix (actionable first, then passing/N/A)
+      const order = { FAIL: 0, WARNING: 1, UNVERIFIED: 2, PASS: 3, NOT_APPLICABLE: 4 };
+      const sorted = [...report.findings].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+      const issueCount = sorted.filter((f) => f.status === "FAIL" || f.status === "WARNING").length;
+      $("issuesSub").textContent = issueCount
+        ? `${issueCount} issue(s) need attention before launch.`
+        : "No failing or warning checks detected in static HTML.";
+
+      $("issuesList").innerHTML = sorted.map((f) => {
+        const meta = FRIENDLY_CHECKS[f.check_id] || { title: f.check_id, passTitle: f.check_id, desc: f.category };
+        const heading = f.status === "PASS" ? meta.passTitle : meta.title;
+        return `
+          <div class="issue-card">
+            <div class="issue-head">
+              <div>
+                <div class="issue-title">${escapeHtml(heading)}</div>
+                <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(f.category)} · Severity: ${escapeHtml(f.severity)}</div>
+              </div>
+              <span class="badge badge-${f.status}">${escapeHtml(f.status)}</span>
             </div>
-            <span class="pill pill-${f.status}">${f.status}</span>
+            <div class="issue-desc">${escapeHtml(meta.desc)} <strong>Evidence:</strong> ${escapeHtml(f.evidence)}</div>
+            ${f.status !== "PASS" && f.status !== "NOT_APPLICABLE" ? `<div class="issue-action"><strong>Recommended fix:</strong> ${escapeHtml(f.fix)}</div>` : ""}
+            <details class="tech-details">
+              <summary>Technical details</summary>
+              <div class="tech-box">
+                <div><strong>Check ID:</strong> <code>${escapeHtml(f.check_id)}</code></div>
+                <div><strong>Resource:</strong> <code>${escapeHtml(f.resource)}</code></div>
+              </div>
+            </details>
           </div>
-          <div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">Resource: <code>${escapeHtml(f.resource)}</code></div>
-          <details ${f.status === "FAIL" || f.status === "WARNING" ? "open" : ""}>
-            <summary>Technical evidence &amp; recommended fix</summary>
-            <div style="margin-top:6px;"><strong>Evidence:</strong> ${escapeHtml(f.evidence)}</div>
-            <div style="margin-top:4px;"><strong>Fix:</strong> ${escapeHtml(f.fix)}</div>
-          </details>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
-      const lim = report.limitations || [];
-      document.getElementById("limitationsBox").textContent = lim.length ? `Limitations: ${lim.join(" ")}` : "";
+      // Repair Recommendations
+      const issues = sorted.filter((f) => f.status === "FAIL" || f.status === "WARNING" || f.status === "UNVERIFIED");
+      $("repairList").innerHTML = issues.length
+        ? issues.map((f, idx) => {
+            const meta = FRIENDLY_CHECKS[f.check_id] || { title: f.check_id };
+            return `
+              <div class="issue-card" style="margin-bottom:10px;">
+                <div class="issue-head">
+                  <strong>${idx + 1}. ${escapeHtml(meta.title)}</strong>
+                  <span class="badge badge-${f.status}">${escapeHtml(f.severity.toUpperCase())}</span>
+                </div>
+                <div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">${escapeHtml(f.fix)}</div>
+              </div>`;
+          }).join("")
+        : '<div style="font-size:0.88rem; color:var(--success);">All applicable checks passed. No repairs needed.</div>';
 
+      // Inspection Environment Card
       const exec = report.execution || {};
       const rep = report.repairs || {};
       const provider = exec.provider || (report.simulated ? "simulated-fixture" : "local-ssrf-sandbox");
-      const badge = document.getElementById("providerBadge");
-      badge.textContent = provider;
-      badge.className = provider === "luxor-agent-cloud" ? "pill pill-PASS" : "pill pill-UNVERIFIED";
+      const envBadge = $("luxorLiveBadge");
+      if (provider === "luxor-agent-cloud") {
+        envBadge.textContent = "Luxor Sandbox Verified";
+        envBadge.className = "badge badge-PASS";
+      } else if (provider === "simulated-fixture") {
+        envBadge.textContent = "Simulated Demo Fixture";
+        envBadge.className = "badge badge-DEMO";
+      } else {
+        envBadge.textContent = "Local Fallback Engine";
+        envBadge.className = "badge badge-UNVERIFIED";
+      }
 
-      const execItems = [
-        ["Inspection Provider", provider],
-        ["Execution Duration", `${exec.duration_ms ?? report.duration_ms} ms`],
-        ["Sandbox Status", exec.sandbox_status || "n/a"],
-        ["Sandbox ID", exec.session_id || "n/a"],
-        ["Exit Status", exec.exit_code != null ? String(exec.exit_code) : "n/a"],
-        ["Cleanup Status", exec.cleanup_status || "n/a"],
-        ["Repair Engine", rep.provider || "deterministic-template"],
-      ];
-      document.getElementById("executionDetailsGrid").innerHTML = execItems.map(([k, v]) =>
-        `<div><span style="color:var(--text); font-weight:600;">${escapeHtml(k)}:</span> ${escapeHtml(v)}</div>`
-      ).join("");
+      $("envProvider").textContent = provider;
+      $("envSandboxStatus").textContent = exec.sandbox_status || "n/a";
+      $("envDuration").textContent = `${exec.duration_ms ?? report.duration_ms} ms`;
+      $("envCleanup").textContent = exec.cleanup_status || "n/a";
+
+      const limText = (report.limitations || []).join(" ");
+      $("envTechDetails").innerHTML = `
+        <div><strong>Sandbox ID:</strong> <code>${escapeHtml(exec.session_id || "n/a")}</code></div>
+        <div><strong>Exit code:</strong> <code>${escapeHtml(exec.exit_code != null ? String(exec.exit_code) : "n/a")}</code></div>
+        <div><strong>Repair engine:</strong> <code>${escapeHtml(rep.provider || "deterministic-template")}</code></div>
+        ${exec.fallback_reason ? `<div><strong>Fallback reason:</strong> ${escapeHtml(exec.fallback_reason)}</div>` : ""}
+        ${limText ? `<div style="margin-top:6px;"><strong>Limitations:</strong> ${escapeHtml(limText)}</div>` : ""}
+      `;
     }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-
-    document.getElementById("runBtn").addEventListener("click", () => runInspection());
-    document.getElementById("tryDemoBtn").addEventListener("click", async () => {
-      document.getElementById("authCheckbox").checked = true;
-      await runInspection("fixture://demo-broken");
-      if (currentReport) {
-        localStorage.setItem(BASELINE_KEY, JSON.stringify(currentReport));
-        document.getElementById("actionStatus").textContent = "Demo baseline saved locally. Click 'Simulate Repair & Verify (demo-fixed)' to compare.";
-      }
-    });
-    document.getElementById("verifyFixedDemoBtn").addEventListener("click", async () => {
-      if (currentReport && !localStorage.getItem(BASELINE_KEY)) {
-        localStorage.setItem(BASELINE_KEY, JSON.stringify(currentReport));
-      }
-      await runInspection("fixture://demo-fixed");
-      await compareWithBaseline();
-    });
-
-    document.getElementById("copyPromptBtn").addEventListener("click", async () => {
-      if (!currentReport) return;
-      const res = await fetch("/api/repair-prompt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ report: currentReport }),
-      });
-      const data = await res.json();
-      try {
-        await navigator.clipboard.writeText(data.prompt);
-        document.getElementById("actionStatus").textContent = "Repair prompt copied to clipboard.";
-      } catch {
-        document.getElementById("actionStatus").textContent = data.prompt;
-      }
-    });
-
-    document.getElementById("downloadBtn").addEventListener("click", () => {
-      if (!currentReport) return;
-      const blob = new Blob([JSON.stringify(currentReport, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "shipshield-report.json";
-      a.click();
-      URL.revokeObjectURL(a.href);
-      document.getElementById("actionStatus").textContent = "Downloaded shipshield-report.json.";
-    });
-
-    document.getElementById("reinspectBtn").addEventListener("click", () => {
-      if (currentReport) runInspection(currentReport.target_url);
-    });
-
-    document.getElementById("saveBaselineBtn").addEventListener("click", () => {
-      if (!currentReport) return;
-      localStorage.setItem(BASELINE_KEY, JSON.stringify(currentReport));
-      document.getElementById("actionStatus").textContent = "Baseline saved to browser localStorage.";
-    });
 
     async function compareWithBaseline() {
-      if (!currentReport) return;
+      if (!currentReport) {
+        showNote("Run an inspection first to compare against a saved baseline.");
+        return;
+      }
       const raw = localStorage.getItem(BASELINE_KEY);
       if (!raw) {
-        document.getElementById("actionStatus").textContent = "No baseline saved yet. Click 'Save as baseline' first.";
+        $("compareEmpty").classList.remove("hidden");
+        $("compareBody").classList.add("hidden");
         return;
       }
       const baseline = JSON.parse(raw);
@@ -382,34 +897,153 @@
         body: JSON.stringify({ baseline, current: currentReport }),
       });
       const diff = await res.json();
-      const panel = document.getElementById("comparePanel");
-      panel.classList.remove("hidden");
+
+      $("compareEmpty").classList.add("hidden");
+      $("compareBody").classList.remove("hidden");
+      $("compareTargetNote").textContent = `Comparing ${diff.baseline_url || "baseline"} → ${diff.current_url || "current"}`;
+      $("cmpPrevScore").textContent = `${diff.baseline_pass_percentage}%`;
+      $("cmpCurrScore").textContent = `${diff.current_pass_percentage}%`;
       const sign = diff.delta_percentage >= 0 ? "+" : "";
-      document.getElementById("compareSummary").textContent =
-        `Baseline: ${diff.baseline_pass_percentage}% -> Current: ${diff.current_pass_percentage}% (${sign}${diff.delta_percentage}%)`;
-      const bucket = (title, items) => `
-        <div class="compare-box">
+      $("cmpDelta").textContent = `${sign}${diff.delta_percentage}%`;
+      $("cmpDelta").style.color = diff.delta_percentage >= 0 ? "var(--success)" : "var(--error)";
+
+      const renderBucket = (title, items) => `
+        <div class="bucket-card">
           <strong>${title} (${items.length})</strong>
-          <ul style="margin:6px 0 0; padding-left:18px; font-size:0.85rem;">
-            ${items.length ? items.map((i) => `<li><code>${i.check_id}</code> (${i.status})</li>`).join("") : "<li>None</li>"}
+          <ul>
+            ${items.length
+              ? items.map((i) => `<li>${escapeHtml((FRIENDLY_CHECKS[i.check_id] || {}).title || i.check_id)}</li>`).join("")
+              : "<li>None</li>"}
           </ul>
         </div>`;
-      document.getElementById("compareGrid").innerHTML =
-        bucket("Resolved", diff.resolved) +
-        bucket("Persistent", diff.persistent) +
-        bucket("Newly Introduced", diff.newly_introduced) +
-        bucket("Unverified", diff.unverified);
+
+      $("compareBuckets").innerHTML =
+        renderBucket("Resolved Issues", diff.resolved) +
+        renderBucket("Persistent Issues", diff.persistent) +
+        renderBucket("Newly Detected", [...diff.newly_introduced, ...diff.unverified]);
     }
 
-    document.getElementById("compareBtn").addEventListener("click", compareWithBaseline);
-    document.getElementById("newBtn").addEventListener("click", () => {
-      currentReport = null;
-      document.getElementById("resultsSection").classList.add("hidden");
-      document.getElementById("comparePanel").classList.add("hidden");
-      document.getElementById("urlInput").value = "";
-      document.getElementById("urlInput").focus();
-      showError("");
+    // Sidebar Navigation & Mobile Drawer
+    const sidebar = $("sidebar");
+    const backdrop = $("drawerBackdrop");
+    function closeDrawer() {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("open");
+    }
+
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        $("pageTitle").textContent = btn.dataset.title || "Overview";
+        const target = $(btn.dataset.target);
+        if (target) {
+          if (target.classList.contains("hidden")) {
+            $("overviewSection").scrollIntoView({ behavior: "smooth", block: "start" });
+            showNote("Run an inspection or click Try Demo first to view results.");
+          } else {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+        closeDrawer();
+      });
     });
+
+    $("collapseBtn").addEventListener("click", () => sidebar.classList.toggle("collapsed"));
+    $("mobileMenuBtn").addEventListener("click", () => {
+      sidebar.classList.add("open");
+      backdrop.classList.add("open");
+    });
+    backdrop.addEventListener("click", closeDrawer);
+    $("helpShortcutBtn").addEventListener("click", () => {
+      $("howItWorksSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // Primary Actions
+    $("inspectBtn").addEventListener("click", () => runInspection());
+    $("urlInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runInspection(); });
+
+    async function runBrokenDemo() {
+      $("authCheckbox").checked = true;
+      await runInspection("fixture://demo-broken");
+      if (currentReport) {
+        localStorage.setItem(BASELINE_KEY, JSON.stringify(currentReport));
+        showNote("Simulated broken website demo loaded and saved as baseline. Click 'View Fixed Website Demo' or 'Compare Demo Results' to verify fixes.");
+      }
+    }
+
+    $("tryDemoBtn").addEventListener("click", runBrokenDemo);
+    $("demoBrokenBtn").addEventListener("click", runBrokenDemo);
+    $("demoFixedBtn").addEventListener("click", async () => {
+      $("authCheckbox").checked = true;
+      await runInspection("fixture://demo-fixed");
+    });
+    $("demoCompareBtn").addEventListener("click", async () => {
+      $("authCheckbox").checked = true;
+      await runInspection("fixture://demo-broken");
+      if (currentReport) localStorage.setItem(BASELINE_KEY, JSON.stringify(currentReport));
+      await runInspection("fixture://demo-fixed");
+      await compareWithBaseline();
+      $("compareSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    $("copyPromptBtn").addEventListener("click", async () => {
+      if (!currentReport) return;
+      const res = await fetch("/api/repair-prompt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ report: currentReport }),
+      });
+      const data = await res.json();
+      const fb = $("copyFeedback");
+      try {
+        await navigator.clipboard.writeText(data.prompt);
+        fb.textContent = "Repair prompt copied to clipboard.";
+      } catch {
+        fb.textContent = data.prompt;
+      }
+      fb.classList.remove("hidden");
+    });
+
+    $("reinspectBtn").addEventListener("click", () => {
+      if (currentReport) runInspection(currentReport.target_url);
+    });
+
+    $("saveBaselineBtn").addEventListener("click", () => {
+      if (!currentReport) {
+        showNote("Run an inspection before saving a baseline.");
+        return;
+      }
+      localStorage.setItem(BASELINE_KEY, JSON.stringify(currentReport));
+      showNote("Baseline saved in browser localStorage. Run another inspection and click Compare Results.");
+    });
+
+    $("compareNowBtn").addEventListener("click", compareWithBaseline);
+
+    $("downloadReportBtn").addEventListener("click", () => {
+      if (!currentReport) return;
+      const blob = new Blob([JSON.stringify(currentReport, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "shipshield-report.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $("newInspectionBtn").addEventListener("click", () => {
+      currentReport = null;
+      $("resultsSection").classList.add("hidden");
+      $("repairSection").classList.add("hidden");
+      $("downloadReportBtn").disabled = true;
+      $("reportHint").textContent = "Run an inspection to enable JSON report downloads.";
+      $("urlInput").value = "";
+      $("urlInput").focus();
+      showError("");
+      showNote("");
+      $("overviewSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    checkHealth();
   </script>
 </body>
 </html>

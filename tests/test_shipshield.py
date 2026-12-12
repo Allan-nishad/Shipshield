@@ -69,6 +69,56 @@ class SSRFSecurityTests(unittest.TestCase):
                 allowed_domains=["example.com"],
             )
 
+    def test_nat64_and_ipv4_mapped_ipv6_validation(self) -> None:
+        # Allowed public embedded NAT64 addresses and native public IPv6/IPv4
+        for good_ip in (
+            "64:ff9b::23d3:7a6d",  # 35.211.122.109 (books.toscrape.com)
+            "64:ff9b::17c7:45d9",  # 23.199.69.217 (in.pinterest.com)
+            "64:ff9b::808:808",    # 8.8.8.8
+            "::ffff:93.184.216.34",
+            "2606:2800:220:1:248:1893:25c8:1946",
+            "93.184.216.34",
+        ):
+            _, ips = validate_public_url(
+                "https://books.toscrape.com/",
+                resolver=lambda h, p, ip=good_ip: [(socket.AF_INET6 if ":" in ip else socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, p, 0, 0) if ":" in ip else (ip, p))],
+            )
+            self.assertEqual(ips, [good_ip])
+
+        # Public IPv4 is preferred over NAT64 IPv6 when both are present
+        _, dual_ips = validate_public_url(
+            "https://books.toscrape.com/",
+            resolver=lambda h, p: [
+                (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("64:ff9b::23d3:7a6d", p, 0, 0)),
+                (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("35.211.122.109", p)),
+            ],
+        )
+        self.assertEqual(dual_ips[0], "35.211.122.109")
+
+        # Mixed DNS response containing a private IP alongside a public IP is rejected
+        with self.assertRaises(SSRFError):
+            validate_public_url(
+                "https://books.toscrape.com/",
+                resolver=lambda h, p: [
+                    (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("35.211.122.109", p)),
+                    (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("64:ff9b::7f00:1", p, 0, 0)),
+                ],
+            )
+
+        # Private/loopback/metadata embedded in NAT64 or IPv4-mapped IPv6 are still blocked
+        for bad_ip in (
+            "64:ff9b::7f00:1",      # 127.0.0.1
+            "64:ff9b::a00:1",       # 10.0.0.1
+            "64:ff9b::c0a8:101",    # 192.168.1.1
+            "64:ff9b::a9fe:a9fe",   # 169.254.169.254
+            "::ffff:127.0.0.1",     # IPv4-mapped loopback
+        ):
+            with self.assertRaises(SSRFError):
+                validate_public_url(
+                    "https://books.toscrape.com/",
+                    resolver=lambda h, p, ip=bad_ip: [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", (ip, p, 0, 0))],
+                )
+
     def test_unsafe_redirect_to_private_ip_blocked(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(302, headers={"Location": "http://127.0.0.1/secret"})
@@ -249,8 +299,8 @@ class LocalWebUITests(unittest.TestCase):
 
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as resp:
                 html = resp.read().decode("utf-8")
-                self.assertIn("Ready to ship?", html)
-                self.assertIn("Run Inspection", html)
+                self.assertIn("Launch your website with confidence.", html)
+                self.assertIn("Inspect Website", html)
                 self.assertIn("Try Demo", html)
 
             req = urllib.request.Request(
