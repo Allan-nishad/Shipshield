@@ -272,9 +272,19 @@
     .section-sub { margin: 4px 0 0; font-size: 0.86rem; color: var(--muted); }
 
     .issue-card {
-      border: 1px solid var(--border); border-radius: 8px;
+      border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px;
       padding: 16px; margin-bottom: 12px; background: var(--surface);
     }
+    .issue-card.status-FAIL { border-left-color: var(--error); background: #FFFDFD; }
+    .issue-card.status-WARNING { border-left-color: var(--warning); background: #FFFEFA; }
+    .issue-card.status-PASS { border-left-color: var(--success); }
+    .issue-card.status-UNVERIFIED, .issue-card.status-NOT_APPLICABLE { border-left-color: #A1A1AA; }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer;
+    }
+    .filter-pill.active { background: var(--primary-soft); border-color: #FDBA74; color: var(--primary-hover); }
     .issue-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .issue-title { font-weight: 600; font-size: 0.95rem; }
     .issue-desc { font-size: 0.88rem; color: var(--muted); margin: 6px 0 10px; }
@@ -510,6 +520,12 @@
                 <h2>Issues to Fix</h2>
                 <p id="issuesSub" class="section-sub">Actionable findings from the inspected HTML and assets.</p>
               </div>
+              <div id="issueFilters" class="filter-pills" role="tablist" aria-label="Filter issues">
+                <button class="filter-pill active" data-filter="ALL" type="button">All</button>
+                <button class="filter-pill" data-filter="FAIL" type="button">Failed</button>
+                <button class="filter-pill" data-filter="WARNING" type="button">Warnings</button>
+                <button class="filter-pill" data-filter="PASS" type="button">Passed</button>
+              </div>
             </div>
             <div id="issuesList"></div>
           </div>
@@ -564,14 +580,15 @@
           <div class="section-head">
             <div>
               <h2>Reports</h2>
-              <p class="section-sub">Download the latest inspection report or start a fresh website check.</p>
+              <p class="section-sub">Download a formatted PDF report or raw JSON for your team.</p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button id="downloadReportBtn" class="btn btn-secondary btn-sm" type="button" disabled>Download Report</button>
+              <button id="downloadPdfBtn" class="btn btn-primary btn-sm" type="button" disabled>Download PDF Report</button>
+              <button id="downloadReportBtn" class="btn btn-secondary btn-sm" type="button" disabled>Download JSON</button>
               <button id="newInspectionBtn" class="btn btn-secondary btn-sm" type="button">Start New Inspection</button>
             </div>
           </div>
-          <div id="reportHint" style="font-size:0.86rem; color:var(--muted);">Run an inspection to enable JSON report downloads.</div>
+          <div id="reportHint" style="font-size:0.86rem; color:var(--muted);">Run an inspection to enable PDF and JSON report downloads.</div>
         </section>
 
         <!-- AI Agent & Inspection Environment -->
@@ -644,6 +661,7 @@
 
     let currentReport = null;
     let isInspecting = false;
+    let activeIssueFilter = "ALL";
 
     const $ = (id) => document.getElementById(id);
 
@@ -767,9 +785,43 @@
       `).join("");
     }
 
+    function renderIssuesList() {
+      if (!currentReport) return;
+      const order = { FAIL: 0, WARNING: 1, UNVERIFIED: 2, PASS: 3, NOT_APPLICABLE: 4 };
+      const sorted = [...currentReport.findings].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+      const filtered = activeIssueFilter === "ALL" ? sorted : sorted.filter((f) => f.status === activeIssueFilter);
+      $("issuesList").innerHTML = filtered.length
+        ? filtered.map((f) => {
+            const meta = FRIENDLY_CHECKS[f.check_id] || { title: f.check_id, passTitle: f.check_id, desc: f.category };
+            const heading = f.status === "PASS" ? meta.passTitle : meta.title;
+            return `
+              <div class="issue-card status-${escapeHtml(f.status)}">
+                <div class="issue-head">
+                  <div>
+                    <div class="issue-title">${escapeHtml(heading)}</div>
+                    <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(f.category)} · Severity: ${escapeHtml(f.severity)}</div>
+                  </div>
+                  <span class="badge badge-${f.status}">${escapeHtml(f.status)}</span>
+                </div>
+                <div class="issue-desc">${escapeHtml(meta.desc)} <strong>Evidence:</strong> ${escapeHtml(f.evidence)}</div>
+                ${f.status !== "PASS" && f.status !== "NOT_APPLICABLE" ? `<div class="issue-action"><strong>Recommended fix:</strong> ${escapeHtml(f.fix)}</div>` : ""}
+                <details class="tech-details">
+                  <summary>Technical details</summary>
+                  <div class="tech-box">
+                    <div><strong>Check ID:</strong> <code>${escapeHtml(f.check_id)}</code></div>
+                    <div><strong>Resource:</strong> <code>${escapeHtml(f.resource)}</code></div>
+                  </div>
+                </details>
+              </div>
+            `;
+          }).join("")
+        : `<div style="font-size:0.88rem; color:var(--muted); padding:12px;">No checks in this filter category.</div>`;
+    }
+
     function renderReport(report) {
       $("resultsSection").classList.remove("hidden");
       $("repairSection").classList.remove("hidden");
+      $("downloadPdfBtn").disabled = false;
       $("downloadReportBtn").disabled = false;
       $("reportHint").textContent = `Report ready for ${report.final_url || report.target_url} (${report.duration_ms} ms).`;
 
@@ -799,7 +851,6 @@
       $("cntNA").textContent = s.not_applicable;
       renderDonut(s);
 
-      // Issues to fix (actionable first, then passing/N/A)
       const order = { FAIL: 0, WARNING: 1, UNVERIFIED: 2, PASS: 3, NOT_APPLICABLE: 4 };
       const sorted = [...report.findings].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
       const issueCount = sorted.filter((f) => f.status === "FAIL" || f.status === "WARNING").length;
@@ -807,30 +858,7 @@
         ? `${issueCount} issue(s) need attention before launch.`
         : "No failing or warning checks detected in static HTML.";
 
-      $("issuesList").innerHTML = sorted.map((f) => {
-        const meta = FRIENDLY_CHECKS[f.check_id] || { title: f.check_id, passTitle: f.check_id, desc: f.category };
-        const heading = f.status === "PASS" ? meta.passTitle : meta.title;
-        return `
-          <div class="issue-card">
-            <div class="issue-head">
-              <div>
-                <div class="issue-title">${escapeHtml(heading)}</div>
-                <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(f.category)} · Severity: ${escapeHtml(f.severity)}</div>
-              </div>
-              <span class="badge badge-${f.status}">${escapeHtml(f.status)}</span>
-            </div>
-            <div class="issue-desc">${escapeHtml(meta.desc)} <strong>Evidence:</strong> ${escapeHtml(f.evidence)}</div>
-            ${f.status !== "PASS" && f.status !== "NOT_APPLICABLE" ? `<div class="issue-action"><strong>Recommended fix:</strong> ${escapeHtml(f.fix)}</div>` : ""}
-            <details class="tech-details">
-              <summary>Technical details</summary>
-              <div class="tech-box">
-                <div><strong>Check ID:</strong> <code>${escapeHtml(f.check_id)}</code></div>
-                <div><strong>Resource:</strong> <code>${escapeHtml(f.resource)}</code></div>
-              </div>
-            </details>
-          </div>
-        `;
-      }).join("");
+      renderIssuesList();
 
       // Repair Recommendations
       const issues = sorted.filter((f) => f.status === "FAIL" || f.status === "WARNING" || f.status === "UNVERIFIED");
@@ -1011,14 +1039,85 @@
 
     $("saveBaselineBtn").addEventListener("click", () => {
       if (!currentReport) {
-        showNote("Run an inspection before saving a baseline.");
+        $("compareEmpty").innerHTML = "Run an inspection first, then click <strong>Save Current as Baseline</strong>.";
+        $("compareEmpty").classList.remove("hidden");
         return;
       }
       localStorage.setItem(BASELINE_KEY, JSON.stringify(currentReport));
-      showNote("Baseline saved in browser localStorage. Run another inspection and click Compare Results.");
+      const target = currentReport.final_url || currentReport.target_url;
+      const pct = currentReport.summary.pass_percentage;
+      $("compareEmpty").innerHTML = `<strong style="color:var(--success);">Baseline saved:</strong> <code>${escapeHtml(target)}</code> (${pct}%). Make fixes, reinspect your website, and click <strong>Compare Results</strong>.`;
+      $("compareEmpty").classList.remove("hidden");
+      $("compareBody").classList.add("hidden");
     });
 
     $("compareNowBtn").addEventListener("click", compareWithBaseline);
+
+    document.querySelectorAll("#issueFilters .filter-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#issueFilters .filter-pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        activeIssueFilter = pill.dataset.filter || "ALL";
+        renderIssuesList();
+      });
+    });
+
+    $("downloadPdfBtn").addEventListener("click", () => {
+      if (!currentReport) return;
+      const r = currentReport;
+      const s = r.summary;
+      const exec = r.execution || {};
+      const rows = r.findings.map((f) => {
+        const meta = FRIENDLY_CHECKS[f.check_id] || { title: f.check_id, passTitle: f.check_id };
+        const title = f.status === "PASS" ? meta.passTitle : meta.title;
+        return `<tr>
+          <td><strong>${escapeHtml(title)}</strong><br/><span style="color:#71717A;font-size:11px;">${escapeHtml(f.check_id)}</span></td>
+          <td><span class="pill p-${escapeHtml(f.status)}">${escapeHtml(f.status)}</span></td>
+          <td>${escapeHtml(f.evidence)}</td>
+          <td>${escapeHtml(f.fix)}</td>
+        </tr>`;
+      }).join("");
+
+      const win = window.open("", "_blank", "width=920,height=720");
+      if (!win) {
+        showNote("Allow pop-ups in your browser to save the PDF report.");
+        return;
+      }
+      win.document.write(`<!doctype html><html><head><title>ShipShield Report — ${escapeHtml(r.final_url || r.target_url)}</title>
+        <style>
+          body{font-family:Inter,system-ui,sans-serif;color:#18181B;margin:32px;line-height:1.45;}
+          .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #F97316;padding-bottom:12px;margin-bottom:20px;}
+          .score{font-size:32px;font-weight:700;color:#F97316;}
+          .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;}
+          .box{border:1px solid #E5E7EB;border-radius:8px;padding:10px;background:#F8F9FB;}
+          table{width:100%;border-collapse:collapse;font-size:12px;}
+          th,td{border:1px solid #E5E7EB;padding:8px;text-align:left;vertical-align:top;}
+          th{background:#F8F9FB;}
+          .pill{padding:2px 7px;border-radius:999px;font-weight:700;font-size:10px;}
+          .p-PASS{background:#F0FDF4;color:#16A34A;}
+          .p-FAIL{background:#FEF2F2;color:#DC2626;}
+          .p-WARNING{background:#FFFBEB;color:#D97706;}
+          .p-UNVERIFIED,.p-NOT_APPLICABLE{background:#F4F4F5;color:#71717A;}
+          @media print{body{margin:16px;}}
+        </style></head><body>
+        <div class="hdr">
+          <div><div style="font-size:12px;color:#71717A;font-weight:600;">SHIPSHIELD LAUNCH READINESS REPORT</div>
+          <h1 style="margin:4px 0 0;font-size:20px;">${escapeHtml(r.final_url || r.target_url)}</h1></div>
+          <div class="score">${s.pass_percentage}%</div>
+        </div>
+        <div class="grid">
+          <div class="box"><div style="font-size:11px;color:#71717A;">Checks Passed</div><strong>${s.passed}/${s.denominator}</strong></div>
+          <div class="box"><div style="font-size:11px;color:#71717A;">Failed / Warnings</div><strong>${s.failed} / ${s.warning}</strong></div>
+          <div class="box"><div style="font-size:11px;color:#71717A;">Provider</div><strong>${escapeHtml(exec.provider || "local-ssrf-sandbox")}</strong></div>
+          <div class="box"><div style="font-size:11px;color:#71717A;">Duration</div><strong>${r.duration_ms} ms</strong></div>
+        </div>
+        <table><thead><tr><th>Check</th><th>Status</th><th>Evidence</th><th>Recommended Fix</th></tr></thead><tbody>${rows}</tbody></table>
+        <p style="font-size:11px;color:#71717A;margin-top:16px;">Generated by ShipShield (Powered by Fetch.ai &amp; Luxor Agent Cloud). Static HTML inspection only.</p>
+        </body></html>`);
+      win.document.close();
+      win.focus();
+      win.print();
+    });
 
     $("downloadReportBtn").addEventListener("click", () => {
       if (!currentReport) return;
@@ -1034,8 +1133,9 @@
       currentReport = null;
       $("resultsSection").classList.add("hidden");
       $("repairSection").classList.add("hidden");
+      $("downloadPdfBtn").disabled = true;
       $("downloadReportBtn").disabled = true;
-      $("reportHint").textContent = "Run an inspection to enable JSON report downloads.";
+      $("reportHint").textContent = "Run an inspection to enable PDF and JSON report downloads.";
       $("urlInput").value = "";
       $("urlInput").focus();
       showError("");

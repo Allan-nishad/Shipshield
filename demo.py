@@ -19,6 +19,13 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv()
+except ImportError:
+    pass
+
 from controller import run_shipshield_workflow
 from shipshield_tool import compare_inspections, generate_repair_prompt
 
