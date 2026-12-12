@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: shipshield-web
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8765"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: LUXOR_API_KEY
+        sync: false
+      - key: SHIPSHIELD_ALLOWED_DOMAINS
+        value: ""
+      - key: SHIPSHIELD_RATE_LIMIT
+        value: "10"
