@@ -19,6 +19,8 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+from urllib.parse import urlsplit
+from urllib.parse import urlsplit
 
 try:
     from dotenv import load_dotenv
@@ -62,6 +64,22 @@ class ShipShieldHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_HEAD(self) -> None:
+        route = urlsplit(self.path).path
+        if route == "/health":
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            return
+        if route not in ("/", "/index.html"):
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        body = STATIC_INDEX.read_bytes()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
 
     def do_GET(self) -> None:
         route = urlsplit(self.path).path
