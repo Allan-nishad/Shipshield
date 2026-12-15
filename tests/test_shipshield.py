@@ -312,11 +312,21 @@ class LocalWebUITests(unittest.TestCase):
                 self.assertEqual(resp.status, 200)
                 self.assertTrue(json.loads(resp.read().decode("utf-8"))["ok"])
 
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as resp:
-                html = resp.read().decode("utf-8")
-                self.assertIn("Launch your website with confidence.", html)
-                self.assertIn("Inspect Website", html)
-                self.assertIn("Try Demo", html)
+            for path in ("/", "/?tester_tag=peer", "/?tester_tag=peer&utm_source=merryshipmas"):
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=3) as resp:
+                    self.assertEqual(resp.status, 200)
+                    html = resp.read().decode("utf-8")
+                    self.assertIn("Is your website ready to launch?", html)
+                    self.assertIn("Inspect Website", html)
+                    self.assertIn("Try Demo", html)
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health?ping=1", timeout=3) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertTrue(json.loads(resp.read().decode("utf-8"))["ok"])
+
+            with self.assertRaises(urllib.error.HTTPError) as not_found_ctx:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/nonexistent?tester_tag=peer", timeout=3)
+            self.assertEqual(not_found_ctx.exception.code, 404)
 
             req = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/inspect",

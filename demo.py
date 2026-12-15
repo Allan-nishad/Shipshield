@@ -18,6 +18,7 @@ from collections import defaultdict, deque
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 try:
     from dotenv import load_dotenv
@@ -63,10 +64,11 @@ class ShipShieldHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
-        if self.path == "/health":
+        route = urlsplit(self.path).path
+        if route == "/health":
             self._send_json({"ok": True, "service": "shipshield", "status": "healthy"})
             return
-        if self.path not in ("/", "/index.html"):
+        if route not in ("/", "/index.html"):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         body = STATIC_INDEX.read_bytes()
@@ -77,6 +79,7 @@ class ShipShieldHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self) -> None:
+        route = urlsplit(self.path).path
         length = int(self.headers.get("Content-Length", "0"))
         if length > MAX_REQUEST_BODY_BYTES:
             if length <= 256 * 1024:
@@ -94,7 +97,7 @@ class ShipShieldHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": False, "error": "Invalid JSON"}, status=HTTPStatus.BAD_REQUEST)
             return
 
-        if self.path == "/api/inspect":
+        if route == "/api/inspect":
             client_ip = self.client_address[0] if self.client_address else "unknown"
             if not _check_rate_limit(client_ip):
                 self._send_json(
@@ -118,13 +121,13 @@ class ShipShieldHandler(BaseHTTPRequestHandler):
                 _INSPECT_SEM.release()
             return
 
-        if self.path == "/api/compare":
+        if route == "/api/compare":
             baseline = data.get("baseline") or {}
             current = data.get("current") or {}
             self._send_json(compare_inspections(baseline, current))
             return
 
-        if self.path == "/api/repair-prompt":
+        if route == "/api/repair-prompt":
             report = data.get("report") or {}
             prompt = (report.get("repairs") or {}).get("repair_prompt") or generate_repair_prompt(report)
             self._send_json({"ok": True, "prompt": prompt})

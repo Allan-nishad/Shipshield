@@ -457,54 +457,46 @@
       <main class="content">
         <!-- First-Time / URL Inspection Section -->
         <section id="overviewSection" class="card">
-          <div class="landing-hero">
-            <div class="landing-pill">20 Real Launch Checks · No Login Required</div>
-            <h1>Launch your website with confidence.</h1>
-            <p>Find broken links, missing metadata, placeholder content and other launch issues before your users do.</p>
-            <div class="node-flow" aria-label="ShipShield Pipeline">
-              <div class="node-card">
-                <span class="wf-num">1</span>
-                <div><strong>Inspect</strong><span>20 HTML &amp; asset checks</span></div>
-              </div>
-              <span class="node-connector" aria-hidden="true">→</span>
-              <div class="node-card">
-                <span class="wf-num">2</span>
-                <div><strong>Repair</strong><span>Copyable AI fix prompt</span></div>
-              </div>
-              <span class="node-connector" aria-hidden="true">→</span>
-              <div class="node-card">
-                <span class="wf-num">3</span>
-                <div><strong>Verify</strong><span>Before &amp; after score diff</span></div>
-              </div>
+          <div class="landing-hero" style="text-align:left; padding:24px; margin-bottom:18px;">
+            <div class="landing-pill" style="margin-bottom:10px;">WEBSITE INSPECTION</div>
+            <h1 style="margin:0 0 8px; max-width:none;">Is your website ready to launch?</h1>
+            <p style="margin:0 0 18px; max-width:680px;">Enter your website URL to discover issues and get actionable fixes before you ship.</p>
+
+            <div class="url-form-row">
+              <input id="urlInput" class="url-input" type="text" placeholder="https://yourwebsite.com" aria-label="Website URL" />
+              <button id="inspectBtn" class="btn btn-primary" type="button">
+                <span id="inspectBtnText">Inspect Website</span>
+              </button>
+              <button id="tryDemoBtn" class="btn btn-secondary" type="button">Try Demo</button>
             </div>
-            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-              <button id="tryFreeCtaBtn" class="btn btn-primary" type="button">Try for free</button>
-              <button id="heroDemoBtn" class="btn btn-secondary" type="button">Try Broken Website Demo</button>
+
+            <div class="form-meta-row">
+              <label class="auth-check">
+                <input id="authCheckbox" type="checkbox" checked />
+                <span>I confirm I own or am authorized to inspect this website.</span>
+              </label>
+              <span>Only inspect websites you own or have permission to test.</span>
             </div>
           </div>
 
-          <div id="inspectAnchor" class="hero-head">
-            <h2>Inspect your website</h2>
-            <p>Enter an authorized URL below or run the 30-second demo.</p>
+          <div class="node-flow" aria-label="ShipShield Pipeline" style="max-width:none; justify-content:flex-start; margin-bottom:14px;">
+            <div class="node-card" style="flex:1;">
+              <span class="wf-num">1</span>
+              <div><strong>Inspect</strong><span>20 HTML &amp; asset checks</span></div>
+            </div>
+            <span class="node-connector" aria-hidden="true">→</span>
+            <div class="node-card" style="flex:1;">
+              <span class="wf-num">2</span>
+              <div><strong>Repair</strong><span>Copyable AI fix prompt</span></div>
+            </div>
+            <span class="node-connector" aria-hidden="true">→</span>
+            <div class="node-card" style="flex:1;">
+              <span class="wf-num">3</span>
+              <div><strong>Verify</strong><span>Before &amp; after score diff</span></div>
+            </div>
           </div>
 
-          <div class="url-form-row">
-            <input id="urlInput" class="url-input" type="text" placeholder="https://yourwebsite.com" aria-label="Website URL" />
-            <button id="inspectBtn" class="btn btn-primary" type="button">
-              <span id="inspectBtnText">Inspect Website</span>
-            </button>
-            <button id="tryDemoBtn" class="btn btn-secondary" type="button">Try Demo</button>
-          </div>
-
-          <div class="form-meta-row">
-            <label class="auth-check">
-              <input id="authCheckbox" type="checkbox" checked />
-              <span>I confirm I own or am authorized to inspect this website.</span>
-            </label>
-            <span>Only inspect websites you own or have permission to test.</span>
-          </div>
-
-          <div class="demo-bar">
+          <div class="demo-bar" style="margin-top:8px; padding-top:14px;">
             <span class="demo-bar-label">30-second demo:</span>
             <button id="demoBrokenBtn" class="btn btn-secondary btn-sm" type="button">Try Broken Website Demo</button>
             <button id="demoFixedBtn" class="btn btn-secondary btn-sm" type="button">View Fixed Website Demo</button>
@@ -1046,11 +1038,6 @@
     });
 
     // Primary Actions
-    $("tryFreeCtaBtn").addEventListener("click", () => {
-      $("inspectAnchor").scrollIntoView({ behavior: "smooth", block: "center" });
-      $("urlInput").focus();
-    });
-    $("heroDemoBtn").addEventListener("click", runBrokenDemo);
     $("inspectBtn").addEventListener("click", () => runInspection());
     $("urlInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runInspection(); });
 
